@@ -41,6 +41,7 @@ final class GlobalPolicyAndFactsTest extends TestCase
         self::assertSame(0, $policy->houseEmptyDelaySeconds);
         self::assertSame('eco', (string) $policy->vacancyPreset);
         self::assertSame('away', (string) $policy->absentPreset);
+        self::assertTrue($policy->offWhenHouseEmpty, 'An empty house switches everything off by default.');
     }
 
     public function testNegativeHouseEmptyDelayIsRejected(): void

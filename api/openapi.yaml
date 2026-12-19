@@ -1069,7 +1069,7 @@ components:
 
     Settings:
       type: object
-      required: [season, paused, trackedPersons, houseEmptyDelaySeconds, manualOverrideMinutes, vacation, weatherEntity, uiLocale, notificationLocale, auditRetentionDays]
+      required: [season, paused, trackedPersons, houseEmptyDelaySeconds, offWhenHouseEmpty, manualOverrideMinutes, vacation, weatherEntity, uiLocale, notificationLocale, auditRetentionDays]
       properties:
         season: { $ref: '#/components/schemas/Season' }
         paused:
@@ -1081,6 +1081,11 @@ components:
           type: array
           items: { $ref: '#/components/schemas/EntityId' }
         houseEmptyDelaySeconds: { type: integer, minimum: 0, maximum: 86400 }
+        offWhenHouseEmpty:
+          type: boolean
+          description: >-
+            Once nobody has been home for `houseEmptyDelaySeconds`: true = everything off, false = absent preset (a room
+            already off or more economical stays as it is). A PUT that leaves it out keeps the current choice.
         manualOverrideMinutes: { type: integer, minimum: 1, maximum: 1440 }
         vacation: { $ref: '#/components/schemas/Vacation' }
         weatherEntity: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/EntityId' }] }
@@ -1109,6 +1114,7 @@ components:
           type: array
           items: { $ref: '#/components/schemas/EntityId' }
         houseEmptyDelaySeconds: { type: integer, minimum: 0, maximum: 86400 }
+        offWhenHouseEmpty: { type: boolean, description: 'Absent from older backups, read as true.' }
         manualOverrideMinutes: { type: integer, minimum: 1, maximum: 1440 }
         vacation: { $ref: '#/components/schemas/Vacation' }
         weatherEntity: { oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/EntityId' }] }

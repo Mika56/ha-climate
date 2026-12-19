@@ -19,6 +19,9 @@ final readonly class SettingsApplier
             $settings->changePaused($request->paused);
         }
         $settings->configurePresence($request->houseEmptyDelaySeconds, $request->trackedPersons);
+        if (null !== $request->offWhenHouseEmpty) {
+            $settings->changeOffWhenHouseEmpty($request->offWhenHouseEmpty);
+        }
         $settings->changeManualOverrideMinutes($request->manualOverrideMinutes);
         $settings->configureVacation($request->vacation->enabled, $request->vacation->startAt, $request->vacation->returnAt, $request->vacation->offDuringVacation);
         $settings->changeWeatherEntity($request->weatherEntity);

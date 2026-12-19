@@ -310,6 +310,7 @@ export function buildSettings(): Settings {
     paused: false,
     trackedPersons: ['person.alex', 'person.sam'],
     houseEmptyDelaySeconds: 900,
+    offWhenHouseEmpty: true,
     manualOverrideMinutes: 120,
     vacation: {
       enabled: false,

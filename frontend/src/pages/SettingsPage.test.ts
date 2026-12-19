@@ -83,6 +83,7 @@ describe('SettingsPage', () => {
       .find((b) => b.text() === 'Été')
       ?.trigger('click')
     await setInput(wrapper, '[data-test="house-empty"] input', '30')
+    await wrapper.find('[data-test="house-empty-action"]').setValue('false')
     await wrapper.find('[data-test="person-person.charlie"]').setValue(true)
     await wrapper.find('[data-test="person-person.alex"]').setValue(false)
     await setInput(wrapper, '[data-test="weather-entity"]', 'weather.forecast_home')
@@ -92,6 +93,7 @@ describe('SettingsPage', () => {
     expect(mockDb.settings).toMatchObject({
       season: 'summer',
       houseEmptyDelaySeconds: 1800,
+      offWhenHouseEmpty: false,
       trackedPersons: ['person.sam', 'person.charlie'],
       weatherEntity: 'weather.forecast_home',
       notificationLocale: 'en',

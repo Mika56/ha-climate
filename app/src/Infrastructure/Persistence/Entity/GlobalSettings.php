@@ -37,6 +37,12 @@ final class GlobalSettings
     private int $houseEmptyDelaySeconds = 3600;
 
     /**
+     * When nobody is home: true switches everything off, false brings the rooms down to the absent preset.
+     */
+    #[ORM\Column(type: 'boolean', options: ['default' => true])]
+    private bool $offWhenHouseEmpty = true;
+
+    /**
      * @var list<string>
      */
     #[ORM\Column(type: 'json')]
@@ -117,6 +123,16 @@ final class GlobalSettings
     {
         $this->houseEmptyDelaySeconds = Guard::nonNegativeInt($houseEmptyDelaySeconds, 'houseEmptyDelaySeconds');
         $this->trackedPersons = Guard::stringList($trackedPersons, 'person');
+    }
+
+    public function isOffWhenHouseEmpty(): bool
+    {
+        return $this->offWhenHouseEmpty;
+    }
+
+    public function changeOffWhenHouseEmpty(bool $offWhenHouseEmpty): void
+    {
+        $this->offWhenHouseEmpty = $offWhenHouseEmpty;
     }
 
     public function getManualOverrideMinutes(): int

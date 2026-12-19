@@ -30,6 +30,7 @@ final class ConfigurationRepositoryTest extends EngineTestCase
     {
         $this->setSeason(Season::Summer);
         $this->settings()->configurePresence(2400, ['person.alice', 'person.bob']);
+        $this->settings()->changeOffWhenHouseEmpty(false);
         $this->settings()->changeWeatherEntity('weather.home');
         $this->settings()->changeAuditRetentionDays(45);
         $this->settings()->changeManualOverrideMinutes(90);
@@ -58,6 +59,7 @@ final class ConfigurationRepositoryTest extends EngineTestCase
 
         self::assertSame(Season::Summer, $configuration->season());
         self::assertSame(2400, $configuration->policy()->houseEmptyDelaySeconds);
+        self::assertFalse($configuration->policy()->offWhenHouseEmpty);
         self::assertSame(['person.alice', 'person.bob'], array_map(strval(...), $configuration->trackedPersons()));
         self::assertSame('weather.home', (string) $configuration->weatherEntity());
         self::assertNull($configuration->vacation());
