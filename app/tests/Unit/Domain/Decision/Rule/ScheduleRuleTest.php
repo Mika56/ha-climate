@@ -125,6 +125,19 @@ final class ScheduleRuleTest extends TestCase
         yield 'schedule of the wrong mode' => [Season::Winter, Fixtures::weeklySchedule(HvacMode::Cool)];
     }
 
+    public function testAPresetThatIsOffSwitchesTheRoomOff(): void
+    {
+        $room = Fixtures::room(null, Fixtures::temperatures()->withOff(Fixtures::preset('night'), HvacMode::Heat));
+        $context = Fixtures::context(Season::Winter, $room, Fixtures::weeklySchedule(), Fixtures::at('2026-10-26 23:00'));
+
+        $decision = (new ScheduleRule())->apply($context, static fn () => self::fail('Terminal rule must not delegate.'));
+
+        self::assertTrue($decision->isOff());
+        self::assertNull($decision->target);
+        self::assertSame('reason.schedule', $decision->reason->code);
+        self::assertSame(['preset' => 'night', 'until' => '2026-10-27T06:30:00+01:00'], $decision->reason->params);
+    }
+
     public function testMissingPresetTemperatureIsReported(): void
     {
         $room = Fixtures::room(null, PresetTemperatures::empty());

@@ -6,6 +6,8 @@ api:
     unknown_room: 'Pièce inconnue.'
     schedule_mode: 'Un planning de {mode, select, heat {chauffage} other {climatisation}} est requis ici.'
     duplicate_value: 'Cette valeur est donnée deux fois.'
+    preset_temperature_required: 'Préréglage « {preset} » : saisissez une température de {mode, select, heat {chauffage} other {climatisation}} ou cochez « Éteint ».'
+    preset_off_with_temperature: 'Un préréglage éteint n’a pas de température.'
     device_taken: 'Cet appareil est déjà utilisé par la pièce {room}.'
     required_preset: 'Le préréglage « {preset} » est obligatoire : le moteur l’utilise pour les politiques d’inoccupation et d’absence.'
     unsupported_format: 'Ce fichier n’est pas une sauvegarde HA Climate d’une version prise en charge.'

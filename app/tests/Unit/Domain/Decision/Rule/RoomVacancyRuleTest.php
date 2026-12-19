@@ -112,6 +112,19 @@ final class RoomVacancyRuleTest extends TestCase
         self::assertEquals(Fixtures::at('2026-10-26 08:00:00'), $decision->reevaluateAt);
     }
 
+    public function testAVacancyPresetThatIsOffSwitchesTheRoomOff(): void
+    {
+        $facts = RoomFacts::none()->withRoomVacantSince(Fixtures::at('2026-10-26 06:50:00'));
+        $room = Contexts::room(temperatures: Contexts::temperatures()->withOff(Fixtures::preset('eco'), HvacMode::Heat));
+
+        $decision = (new TargetResolver([new RoomVacancyRule(), new ScheduleRule()]))
+            ->resolve(Contexts::make('2026-10-26 07:00:00', facts: $facts, room: $room));
+
+        self::assertTrue($decision->isOff());
+        self::assertSame('reason.room_vacant', $decision->reason->code);
+        self::assertSame(['preset' => 'eco', 'since' => Fixtures::at('2026-10-26 06:50:00')->format(\DATE_ATOM)], $decision->reason->params);
+    }
+
     public function testPriority(): void
     {
         self::assertSame(400, RoomVacancyRule::priority());

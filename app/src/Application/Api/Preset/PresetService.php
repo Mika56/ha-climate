@@ -12,12 +12,14 @@ use App\Application\Api\IngressUser;
 use App\Application\Api\Input\PresetRequest;
 use App\Infrastructure\Persistence\Entity\Preset;
 use App\Infrastructure\Persistence\Repository\PresetRepository;
+use App\Infrastructure\Persistence\Repository\RoomRepository;
 use App\Infrastructure\Persistence\Repository\ScheduleRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * Presets: label, colour and position are editable, the key is not. A preset the schedules use, or one of the
- * two the engine's policies rely on (`eco` for a vacant room, `away` for an empty house), cannot be deleted.
+ * two the engine's policies rely on (`eco` for a vacant room, `away` for an empty house), cannot be deleted. A new
+ * preset switches every room off until a temperature is given to it in the room.
  */
 final readonly class PresetService
 {
@@ -28,6 +30,7 @@ final readonly class PresetService
         private EntityManagerInterface $entityManager,
         private PresetRepository $presets,
         private ScheduleRepository $schedules,
+        private RoomRepository $rooms,
         private ConfigurationAudit $audit,
         private EngineNotifier $engine,
     ) {
@@ -54,6 +57,9 @@ final readonly class PresetService
 
         $preset = new Preset($request->key, trim($request->label), $request->color, $request->position);
         $this->entityManager->persist($preset);
+        foreach ($this->rooms->findAllOrdered() as $room) {
+            $room->switchOffMissingPresets([$preset]);
+        }
         $this->audit->record($user, 'preset_created', ['preset' => $preset->getKey()], null, self::normalize($preset));
         $this->entityManager->flush();
         $this->engine->configurationChanged();

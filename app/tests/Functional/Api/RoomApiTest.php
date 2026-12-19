@@ -78,7 +78,12 @@ final class RoomApiTest extends ApiTestCase
         self::assertSame(0, $created['position']);
         self::assertSame(['heat' => null, 'cool' => null], $created['learnedRates']);
         self::assertSame(
-            [['preset' => 'comfort', 'heat' => 21.0, 'cool' => 24.5], ['preset' => 'eco', 'heat' => 18.0, 'cool' => null]],
+            [
+                ['preset' => 'comfort', 'heat' => 21.0, 'cool' => 24.5, 'heatOff' => false, 'coolOff' => false],
+                ['preset' => 'eco', 'heat' => 18.0, 'cool' => null, 'heatOff' => false, 'coolOff' => true],
+                ['preset' => 'night', 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => true],
+                ['preset' => 'away', 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => true],
+            ],
             $created['presetTemperatures'],
         );
         self::assertSame([['entityId' => 'climate.living', 'role' => 'reversible', 'minOnSeconds' => 300, 'minOffSeconds' => 120, 'hysteresis' => 0.5]], $created['devices']);
@@ -89,7 +94,7 @@ final class RoomApiTest extends ApiTestCase
         self::assertCount(1, $this->call('listRooms', 'GET', '/api/rooms')->jsonList());
 
         $update = self::roomBody('Lounge', 'climate.lounge', [
-            'presetTemperatures' => [['preset' => 'comfort', 'heat' => 20.5, 'cool' => null], ['preset' => 'night', 'heat' => 17.0, 'cool' => 26.0]],
+            'presetTemperatures' => self::presetTemperatures([['preset' => 'comfort', 'heat' => 20.5, 'cool' => null, 'coolOff' => true], ['preset' => 'night', 'heat' => 17.0, 'cool' => 26.0]]),
             'openings' => [],
             'presenceSignals' => [
                 ['entityId' => 'sensor.tv_power', 'kind' => 'above', 'threshold' => 12.5, 'value' => null],
@@ -101,7 +106,12 @@ final class RoomApiTest extends ApiTestCase
         self::assertSame('Lounge', $updated['name']);
         self::assertSame([['entityId' => 'climate.lounge', 'role' => 'reversible', 'minOnSeconds' => 300, 'minOffSeconds' => 120, 'hysteresis' => 0.5]], $updated['devices']);
         self::assertSame(
-            [['preset' => 'comfort', 'heat' => 20.5, 'cool' => null], ['preset' => 'night', 'heat' => 17.0, 'cool' => 26.0]],
+            [
+                ['preset' => 'comfort', 'heat' => 20.5, 'cool' => null, 'heatOff' => false, 'coolOff' => true],
+                ['preset' => 'eco', 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => true],
+                ['preset' => 'night', 'heat' => 17.0, 'cool' => 26.0, 'heatOff' => false, 'coolOff' => false],
+                ['preset' => 'away', 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => true],
+            ],
             $updated['presetTemperatures'],
         );
         self::assertSame([
@@ -298,6 +308,77 @@ final class RoomApiTest extends ApiTestCase
         $ok = $this->call('createRoom', 'POST', '/api/rooms', self::roomBody('B', 'climate.b', ['heatingScheduleId' => $heating, 'coolingScheduleId' => $cooling]))->assertStatus(201)->json();
         self::assertSame($heating, $ok['heatingScheduleId']);
         self::assertSame($cooling, $ok['coolingScheduleId']);
+    }
+
+    public function testEveryPresetNeedsATemperatureOrOffInEachModeTheDevicesRunIn(): void
+    {
+        $response = $this->call('createRoom', 'POST', '/api/rooms', self::roomBody('A', 'climate.a', [
+            'presetTemperatures' => [
+                ['preset' => 'comfort', 'heat' => 21.0, 'cool' => 24.0],
+                ['preset' => 'eco', 'heat' => null, 'cool' => 27.0],
+                ['preset' => 'night', 'heat' => 17.0, 'cool' => null, 'coolOff' => true],
+            ],
+        ]));
+
+        $response->assertViolation('presetTemperatures[1].heat')->assertViolation('presetTemperatures');
+        $paths = $response->data()->at('violations')->column('path');
+        self::assertNotContains('presetTemperatures[2].cool', $paths, 'Off is an answer.');
+        self::assertCount(3, $paths, 'eco when heating, away when heating and when cooling.');
+        self::assertSame([], $this->em()->getRepository(Room::class)->findAll());
+    }
+
+    public function testOnlyTheModesTheDevicesRunInAreRequired(): void
+    {
+        $heatingOnly = self::roomBody('Bedroom', 'climate.bedroom', [
+            'devices' => [['entityId' => 'climate.bedroom', 'role' => 'heating']],
+            'presetTemperatures' => [
+                ['preset' => 'comfort', 'heat' => 20.0, 'cool' => null],
+                ['preset' => 'eco', 'heat' => 17.0, 'cool' => null],
+                ['preset' => 'night', 'heat' => null, 'cool' => null, 'heatOff' => true],
+                ['preset' => 'away', 'heat' => 14.0, 'cool' => null],
+            ],
+        ]);
+
+        $room = $this->call('createRoom', 'POST', '/api/rooms', $heatingOnly)->assertStatus(201)->data();
+
+        self::assertSame(
+            ['preset' => 'night', 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => false],
+            $room->at('presetTemperatures.2')->value(),
+        );
+        $this->call('createRoom', 'POST', '/api/rooms', self::roomBody('Empty', 'climate.empty', ['devices' => [], 'presetTemperatures' => []]))->assertStatus(201);
+    }
+
+    public function testAPresetThatIsOffHasNoTemperature(): void
+    {
+        $body = self::roomBody('A', 'climate.a', [
+            'presetTemperatures' => self::presetTemperatures([['preset' => 'comfort', 'heat' => 21.0, 'cool' => 24.0, 'heatOff' => true]]),
+        ]);
+
+        $this->call('createRoom', 'POST', '/api/rooms', $body)->assertViolation('presetTemperatures[0].heat');
+    }
+
+    public function testAPresetCanBeSwitchedOffAndBackOn(): void
+    {
+        $id = $this->createRoom();
+        $off = self::roomBody(overrides: ['presetTemperatures' => self::presetTemperatures([['preset' => 'comfort', 'heat' => null, 'cool' => 24.5, 'heatOff' => true]])]);
+
+        $room = $this->call('updateRoom', 'PUT', '/api/rooms/'.$id, $off)->assertStatus(200)->data();
+        self::assertSame(['preset' => 'comfort', 'heat' => null, 'cool' => 24.5, 'heatOff' => true, 'coolOff' => false], $room->at('presetTemperatures.0')->value());
+
+        $room = $this->call('updateRoom', 'PUT', '/api/rooms/'.$id, self::roomBody())->assertStatus(200)->data();
+        self::assertSame(['preset' => 'comfort', 'heat' => 21.0, 'cool' => 24.5, 'heatOff' => false, 'coolOff' => false], $room->at('presetTemperatures.0')->value());
+    }
+
+    public function testTheMissingTemperatureMessageNamesThePresetAndTheMode(): void
+    {
+        $body = self::roomBody('A', 'climate.a', ['devices' => [['entityId' => 'climate.a', 'role' => 'cooling']], 'presetTemperatures' => []]);
+
+        $response = $this->call('createRoom', 'POST', '/api/rooms', $body, ['Accept-Language' => 'fr']);
+
+        self::assertSame(
+            'Préréglage « comfort » : saisissez une température de climatisation ou cochez « Éteint ».',
+            $response->data()->at('violations.0.message')->text(),
+        );
     }
 
     public function testADeviceCannotBelongToTwoRooms(): void

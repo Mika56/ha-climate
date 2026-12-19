@@ -200,6 +200,11 @@ final readonly class BackupRestorer
                 $violations->add($path, 'api.duplicate_value');
             }
             $given[$temperature->preset] = true;
+            foreach ([HvacMode::Heat, HvacMode::Cool] as $mode) {
+                if ($temperature->isOff($mode) && null !== $temperature->temperature($mode)) {
+                    $violations->add(\sprintf('rooms[%d].presetTemperatures[%d].%s', $index, $temperatureIndex, $mode->value), 'api.preset_off_with_temperature');
+                }
+            }
         }
 
         foreach ($room->devices as $deviceIndex => $device) {

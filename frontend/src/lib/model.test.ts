@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildRooms, buildSchedules, buildSettings } from '@/mocks/data'
-import { emptyDevice, emptyRoomForm, fromRoomForm, toRoomForm } from './rooms'
+import { emptyDevice, emptyRoomForm, fromRoomForm, operatingModes, toRoomForm } from './rooms'
 import {
   addSlot,
   copyDay,
@@ -25,15 +25,44 @@ describe('room form', () => {
     expect(form.windowCutDelayMinutes).toBe(2)
     expect(form.devices[0]).toMatchObject({ minOnMinutes: 10, minOffMinutes: 5, hysteresis: 0.3 })
     expect(form.presetTemperatures.map((p) => p.preset)).toEqual(keys)
-    expect(form.presetTemperatures[4]).toEqual({ preset: 'extra', heat: null, cool: null })
+    expect(form.presetTemperatures[4]).toEqual({
+      preset: 'extra',
+      heat: null,
+      cool: null,
+      heatOff: false,
+      coolOff: false,
+    })
   })
 
-  it('round-trips and drops empty preset rows', () => {
+  it('round-trips and sends every preset row', () => {
     const room = buildRooms()[0]
     const input = fromRoomForm(toRoomForm(room, keys))
     expect(input.vacancyDelaySeconds).toBe(1200)
     expect(input.devices[0].minOnSeconds).toBe(600)
-    expect(input.presetTemperatures).toHaveLength(4)
+    expect(input.presetTemperatures).toHaveLength(5)
+    expect(input.presetTemperatures[2]).toEqual({
+      preset: 'night',
+      heat: 17,
+      cool: null,
+      heatOff: false,
+      coolOff: true,
+    })
+  })
+
+  it('sends no temperature for a mode that is off, but keeps it in the form', () => {
+    const form = toRoomForm(buildRooms()[0], keys)
+    form.presetTemperatures[0].heatOff = true
+    const input = fromRoomForm(form)
+    expect(input.presetTemperatures[0]).toMatchObject({ heat: null, heatOff: true, cool: 24 })
+    expect(form.presetTemperatures[0].heat).toBe(21)
+  })
+
+  it('derives the modes that need preset temperatures from the device roles', () => {
+    expect(operatingModes([])).toEqual([])
+    expect(operatingModes([{ role: 'heating' }])).toEqual(['heat'])
+    expect(operatingModes([{ role: 'cooling' }])).toEqual(['cool'])
+    expect(operatingModes([{ role: 'reversible' }])).toEqual(['heat', 'cool'])
+    expect(operatingModes([{ role: 'cooling' }, { role: 'heating' }])).toEqual(['heat', 'cool'])
   })
 
   it('keeps fractional minutes and trims the name', () => {

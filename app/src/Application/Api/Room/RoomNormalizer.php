@@ -93,18 +93,20 @@ final readonly class RoomNormalizer
     }
 
     /**
-     * One entry per preset that has a temperature, in the order of the presets.
+     * One entry per preset that has a temperature or is off, in the order of the presets.
      *
-     * @return list<array{preset: string, heat: float|null, cool: float|null}>
+     * @return list<array{preset: string, heat: float|null, cool: float|null, heatOff: bool, coolOff: bool}>
      */
     private function presetTemperatures(Room $room): array
     {
-        /** @var array<string, array{preset: Preset, heat: float|null, cool: float|null}> $byPreset */
+        /** @var array<string, array{preset: Preset, heat: float|null, cool: float|null, heatOff: bool, coolOff: bool}> $byPreset */
         $byPreset = [];
         foreach ($room->getPresetTemperatures() as $entry) {
             $preset = $entry->getPreset();
-            $byPreset[$preset->getKey()] ??= ['preset' => $preset, 'heat' => null, 'cool' => null];
-            $byPreset[$preset->getKey()][HvacMode::Heat === $entry->getMode() ? 'heat' : 'cool'] = $entry->getTemperature();
+            $byPreset[$preset->getKey()] ??= ['preset' => $preset, 'heat' => null, 'cool' => null, 'heatOff' => false, 'coolOff' => false];
+            $mode = HvacMode::Heat === $entry->getMode() ? 'heat' : 'cool';
+            $byPreset[$preset->getKey()][$mode] = $entry->getTemperature();
+            $byPreset[$preset->getKey()][$mode.'Off'] = $entry->isOff();
         }
 
         uasort($byPreset, static fn (array $a, array $b): int => [$a['preset']->getPosition(), $a['preset']->getKey()] <=> [$b['preset']->getPosition(), $b['preset']->getKey()]);
@@ -113,6 +115,8 @@ final readonly class RoomNormalizer
             'preset' => $entry['preset']->getKey(),
             'heat' => $entry['heat'],
             'cool' => $entry['cool'],
+            'heatOff' => $entry['heatOff'],
+            'coolOff' => $entry['coolOff'],
         ], $byPreset));
     }
 

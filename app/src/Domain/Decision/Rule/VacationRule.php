@@ -17,7 +17,8 @@ use App\Domain\Preset\PresetKey;
  * Vacation: from its start until the room's preheat lead before the return, the room is off or kept at the
  * absent preset. In the lead window the schedule runs again, with the target of the slot in force at the
  * return as a floor, so the room is at its target when people come back. The lead is zero for a room
- * without preheat. Each phase change is announced as a deadline.
+ * without preheat. A room off for the absent preset is off while away; a room off for the preset at the return
+ * is not raised. Each phase change is announced as a deadline.
  */
 final readonly class VacationRule implements RoomRuleInterface
 {
@@ -59,6 +60,9 @@ final readonly class VacationRule implements RoomRuleInterface
         }
 
         $target = $context->room->presetTemperatures->for($context->policy->absentPreset, $mode);
+        if (null === $target) {
+            return Decision::off($reason);
+        }
 
         return HvacMode::Heat === $mode ? Decision::heat($target, $reason) : Decision::cool($target, $reason);
     }
@@ -82,11 +86,24 @@ final readonly class VacationRule implements RoomRuleInterface
             return 0;
         }
 
+        $atReturn = $context->room->presetTemperatures->for($presetAtReturn, $mode);
+        if (null === $atReturn) {
+            return 0;
+        }
+
+        // While away, a room off for the absent preset drifts from the current temperature, the best reference left.
+        $absent = $context->room->presetTemperatures->for($context->policy->absentPreset, $mode);
+        $current = $context->facts->currentTemperature;
+        $reference = $absent ?? $current;
+        if (null === $reference) {
+            return $context->room->preheatMaxMinutes * 60;
+        }
+
         return PreheatLead::seconds(
             $mode,
-            $context->room->presetTemperatures->for($presetAtReturn, $mode),
-            $context->room->presetTemperatures->for($context->policy->absentPreset, $mode),
-            $context->facts->currentTemperature,
+            $atReturn,
+            $reference,
+            $current,
             $context->facts->heatingRatePerHour,
             $context->room->preheatMaxMinutes,
         );
@@ -99,7 +116,7 @@ final readonly class VacationRule implements RoomRuleInterface
         }
 
         $atReturn = $context->room->presetTemperatures->for($presetAtReturn, $mode);
-        if (!PreheatLead::isHarder($mode, $decision->target, $atReturn)) {
+        if (null === $atReturn || !PreheatLead::isHarder($mode, $decision->target, $atReturn)) {
             return $decision;
         }
 

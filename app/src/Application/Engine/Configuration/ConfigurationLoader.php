@@ -119,7 +119,11 @@ final readonly class ConfigurationLoader
 
         $temperatures = PresetTemperatures::empty();
         foreach ($room->getPresetTemperatures() as $entry) {
-            $temperatures = $temperatures->with(new PresetKey($entry->getPreset()->getKey()), $entry->getMode(), new Temperature($entry->getTemperature()));
+            $key = new PresetKey($entry->getPreset()->getKey());
+            $temperature = $entry->getTemperature();
+            $temperatures = null === $temperature
+                ? $temperatures->withOff($key, $entry->getMode())
+                : $temperatures->with($key, $entry->getMode(), new Temperature($temperature));
         }
 
         $temperatureSensor = $room->getTemperatureSensor();

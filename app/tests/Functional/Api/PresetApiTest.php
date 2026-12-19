@@ -99,10 +99,47 @@ final class PresetApiTest extends ApiTestCase
     public function testDeletingAPresetDropsTheTemperaturesRoomsHadForIt(): void
     {
         $this->call('createPreset', 'POST', '/api/presets', ['key' => 'spare', 'label' => 'Spare', 'color' => '#123456'])->assertStatus(201);
-        $room = $this->createRoom(overrides: ['presetTemperatures' => [['preset' => 'spare', 'heat' => 19.0, 'cool' => null], ['preset' => 'comfort', 'heat' => 21.0, 'cool' => null]]]);
+        $room = $this->createRoom(overrides: ['presetTemperatures' => self::presetTemperatures(
+            [['preset' => 'spare', 'heat' => 19.0, 'cool' => 25.0], ['preset' => 'comfort', 'heat' => 21.0, 'cool' => 24.0]],
+            [...self::SEEDED_PRESETS, 'spare'],
+        )]);
 
         $this->call('deletePreset', 'DELETE', '/api/presets/spare')->assertStatus(204);
 
-        self::assertSame([['preset' => 'comfort', 'heat' => 21.0, 'cool' => null]], $this->call('getRoom', 'GET', '/api/rooms/'.$room)->json()['presetTemperatures']);
+        self::assertSame(
+            ['comfort', 'eco', 'night', 'away'],
+            $this->call('getRoom', 'GET', '/api/rooms/'.$room)->data()->at('presetTemperatures')->column('preset'),
+        );
+    }
+
+    public function testANewPresetSwitchesTheRoomsOffUntilTheyGiveItATemperature(): void
+    {
+        $this->createRoom();
+        $this->createRoom('Bedroom', 'climate.bedroom', ['devices' => [['entityId' => 'climate.bedroom', 'role' => 'heating']]]);
+        $this->createRoom('Empty', 'climate.none', ['devices' => []]);
+
+        $this->call('createPreset', 'POST', '/api/presets', ['key' => 'spare', 'label' => 'Spare', 'color' => '#123456', 'position' => 9])->assertStatus(201);
+
+        $rooms = $this->call('listRooms', 'GET', '/api/rooms')->data();
+        /** @return array<string, mixed>|null */
+        $spare = static function (string $name) use ($rooms): ?array {
+            foreach ($rooms->rows() as $index => $room) {
+                if ($name !== $room['name']) {
+                    continue;
+                }
+                foreach ($rooms->at($index.'.presetTemperatures')->rows() as $entry) {
+                    if ('spare' === $entry['preset']) {
+                        return $entry;
+                    }
+                }
+
+                return null;
+            }
+
+            self::fail('No room '.$name);
+        };
+        self::assertSame(['preset' => 'spare', 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => true], $spare('Living room'));
+        self::assertSame(['preset' => 'spare', 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => false], $spare('Bedroom'));
+        self::assertNull($spare('Empty'), 'A room without device has no mode to switch off.');
     }
 }

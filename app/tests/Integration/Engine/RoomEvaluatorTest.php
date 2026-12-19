@@ -60,6 +60,32 @@ final class RoomEvaluatorTest extends EngineTestCase
         self::assertSame('Living room', $changes[0]->getRoomName());
     }
 
+    public function testANightPresetThatIsOffSwitchesTheRoomOffAtTheBoundary(): void
+    {
+        $this->setSeason(Season::Winter);
+        $room = $this->createRoom();
+        foreach ($room->getPresetTemperatures() as $temperature) {
+            if (HvacMode::Heat === $temperature->getMode() && 'night' === $temperature->getPreset()->getKey()) {
+                $temperature->changeTemperature(null);
+            }
+        }
+        $this->em()->flush();
+        $this->seedDevice(mode: 'heat', target: 21.0);
+        $this->seedSensor();
+        $this->startEngine();
+        self::assertSame([], $this->homeAssistant()->serviceCalls());
+
+        $this->timers()->advance(14 * 3600 + 30 * 60);
+
+        $calls = $this->homeAssistant()->serviceCalls();
+        self::assertCount(1, $calls);
+        self::assertSame(['hvac_mode' => 'off'], $calls[0]->serviceData);
+        $status = $this->service(LiveStatusPublisher::class)->snapshot()[0];
+        self::assertTrue($status->decision->isOff());
+        self::assertSame('reason.schedule', $status->decision->reason->code);
+        self::assertSame('night', $status->decision->reason->params['preset']);
+    }
+
     public function testTheBoundaryTimerIsRearmedForTheNextSlotAndSurvivesRepeatedEvaluations(): void
     {
         $this->setSeason(Season::Winter);
