@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 - **House empty**: a new setting chooses what happens once nobody has been home for the delay: everything off
   (as before, the default) or the **away preset**. With the away preset a room already off, or already more
