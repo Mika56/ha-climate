@@ -6,6 +6,7 @@ export interface SettingsForm {
   season: Season
   trackedPersons: string[]
   houseEmptyDelayMinutes: number
+  offWhenHouseEmpty: boolean
   manualOverrideMinutes: number
   vacation: { enabled: boolean; startAt: string; returnAt: string; offDuringVacation: boolean }
   weatherEntity: string | null
@@ -20,6 +21,7 @@ export function toSettingsForm(settings: Settings, timeZone?: string): SettingsF
     season: settings.season,
     trackedPersons: [...settings.trackedPersons],
     houseEmptyDelayMinutes: Math.round(settings.houseEmptyDelaySeconds / 60),
+    offWhenHouseEmpty: settings.offWhenHouseEmpty,
     manualOverrideMinutes: settings.manualOverrideMinutes,
     vacation: {
       enabled: settings.vacation.enabled,
@@ -40,6 +42,7 @@ export function fromSettingsForm(form: SettingsForm, timeZone?: string): Omit<Se
     season: form.season,
     trackedPersons: form.trackedPersons,
     houseEmptyDelaySeconds: Math.round(form.houseEmptyDelayMinutes * 60),
+    offWhenHouseEmpty: form.offWhenHouseEmpty,
     manualOverrideMinutes: form.manualOverrideMinutes,
     vacation: {
       enabled: form.vacation.enabled,

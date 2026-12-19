@@ -186,12 +186,14 @@ function buildBackup(): Backup {
 function restoreBackup(backup: Backup): { rooms: number; schedules: number; presets: number } {
   const ids = new Map<string, string>()
   db.presets = backup.presets
-  // A version 1 backup may carry the season `off` (winter + paused) and no `paused`.
-  const { season, paused, ...rest } = backup.settings
+  // A version 1 backup may carry the season `off` (winter + paused) and no `paused`; an older backup has no
+  // `offWhenHouseEmpty` (everything off, as before).
+  const { season, paused, offWhenHouseEmpty, ...rest } = backup.settings
   db.settings = {
     ...rest,
     season: season === 'off' ? 'winter' : season,
     paused: season === 'off' || (paused ?? false),
+    offWhenHouseEmpty: offWhenHouseEmpty ?? true,
     auditEntryCount: db.settings.auditEntryCount,
   }
   db.schedules = backup.schedules.map(({ ref, name, mode, slots }) => {

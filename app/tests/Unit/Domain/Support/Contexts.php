@@ -66,6 +66,7 @@ final class Contexts
         ?RoomConfiguration $room = null,
         ?WeeklySchedule $schedule = null,
         int $houseEmptyDelaySeconds = 1800,
+        bool $offWhenHouseEmpty = true,
     ): RoomEvaluationContext {
         return new RoomEvaluationContext(
             Fixtures::at($now),
@@ -74,7 +75,7 @@ final class Contexts
             $facts ?? RoomFacts::none(),
             $schedule ?? Fixtures::weeklySchedule(Season::Summer === $season ? HvacMode::Cool : HvacMode::Heat),
             new ArrayAnchorResolver(),
-            new GlobalPolicy($houseEmptyDelaySeconds, Fixtures::preset('eco'), Fixtures::preset('away')),
+            new GlobalPolicy($houseEmptyDelaySeconds, Fixtures::preset('eco'), Fixtures::preset('away'), $offWhenHouseEmpty),
         );
     }
 }

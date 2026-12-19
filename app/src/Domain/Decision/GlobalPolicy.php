@@ -13,6 +13,10 @@ final readonly class GlobalPolicy
         public int $houseEmptyDelaySeconds,
         public PresetKey $vacancyPreset,
         public PresetKey $absentPreset,
+        /**
+         * Whether an empty house switches the rooms off (true) or only brings them down to the absent preset.
+         */
+        public bool $offWhenHouseEmpty = true,
     ) {
         if ($houseEmptyDelaySeconds < 0) {
             throw new InvalidValueException('House empty delay must not be negative.');

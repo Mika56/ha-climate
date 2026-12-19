@@ -44,7 +44,7 @@ wins**, and its reason is shown in the interface:
 | -------: | ----------------------- | ---------------------------------------------------------------------- |
 |      900 | No device for the mode  | The room has no device able to heat (or cool) in the current mode.     |
 |      800 | Vacation                | A vacation period is active: the away preset applies.                  |
-|      700 | House empty             | Nobody is home (all tracked persons away long enough).               |
+|      700 | House empty             | Nobody is home (all tracked persons away long enough): everything off, or the away preset (setting). |
 |      600 | Opening                 | A window or door has been open longer than the cut delay: devices off. |
 |      500 | Override                | A manual change or boost is in force.                                  |
 |      400 | Room vacancy            | The room has been empty longer than its vacancy delay.                 |

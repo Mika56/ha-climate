@@ -168,6 +168,7 @@ describe('settings form', () => {
     expect(form.vacation.returnAt).toBe('2026-11-08T18:00')
     const back = fromSettingsForm(form, 'Europe/Paris')
     expect(back.houseEmptyDelaySeconds).toBe(900)
+    expect(back.offWhenHouseEmpty).toBe(true)
     expect(back.vacation.returnAt).toBe('2026-11-08T18:00:00+01:00')
     expect('auditEntryCount' in back).toBe(false)
   })

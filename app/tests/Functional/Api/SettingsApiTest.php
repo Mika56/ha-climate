@@ -64,6 +64,7 @@ final class SettingsApiTest extends ApiTestCase
             'paused' => false,
             'trackedPersons' => ['person.alice', 'person.bob'],
             'houseEmptyDelaySeconds' => 1800,
+            'offWhenHouseEmpty' => false,
             'manualOverrideMinutes' => 90,
             'vacation' => ['enabled' => true, 'startAt' => '2026-12-20T08:00:00+01:00', 'returnAt' => '2027-01-03T18:30:00Z', 'offDuringVacation' => false],
             'weatherEntity' => 'weather.home',
@@ -81,6 +82,7 @@ final class SettingsApiTest extends ApiTestCase
         self::assertSame('winter', $settings['season']);
         self::assertFalse($settings['paused']);
         self::assertSame([], $settings['trackedPersons']);
+        self::assertTrue($settings['offWhenHouseEmpty']);
         self::assertSame(['enabled' => false, 'startAt' => null, 'returnAt' => null, 'offDuringVacation' => true], $settings['vacation']);
         self::assertNull($settings['weatherEntity']);
         self::assertSame(90, $settings['auditRetentionDays']);
@@ -94,6 +96,7 @@ final class SettingsApiTest extends ApiTestCase
         self::assertSame('summer', $saved['season']);
         self::assertFalse($saved['paused']);
         self::assertSame(['person.alice', 'person.bob'], $saved['trackedPersons']);
+        self::assertFalse($saved['offWhenHouseEmpty']);
         self::assertSame(['enabled' => true, 'startAt' => '2026-12-20T08:00:00+01:00', 'returnAt' => '2027-01-03T19:30:00+01:00', 'offDuringVacation' => false], $saved['vacation']);
         self::assertSame('fr', $saved['uiLocale']);
         self::assertNotSame(12345, $saved['auditEntryCount'], 'The count is read-only.');
@@ -129,6 +132,17 @@ final class SettingsApiTest extends ApiTestCase
         $saved = $this->call('updateSettings', 'PUT', '/api/settings', $body)->assertStatus(200)->json();
 
         self::assertTrue($saved['paused']);
+    }
+
+    public function testASettingsUpdateWithoutTheHouseEmptyChoiceKeepsIt(): void
+    {
+        $this->call('updateSettings', 'PUT', '/api/settings', self::settingsBody())->assertStatus(200);
+        $body = self::settingsBody();
+        unset($body['offWhenHouseEmpty']);
+
+        $saved = $this->call('updateSettings', 'PUT', '/api/settings', $body)->assertStatus(200)->json();
+
+        self::assertFalse($saved['offWhenHouseEmpty']);
     }
 
     public function testHomeAssistantClimateIsPausedAndResumedAndAudited(): void

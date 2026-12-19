@@ -10,7 +10,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * The settings of a backup (`BackupSettings` of the contract): the settings of the API, except that the season
  * may also be `off`, the way a version 1 backup spells "HA Climate does nothing". `off` is read as winter and
- * paused; a backup without `paused` (version 1) is not paused.
+ * paused; a backup without `paused` (version 1) is not paused,
+ * and one without `offWhenHouseEmpty` switches everything off when nobody is home, as before.
  */
 final readonly class BackupSettingsRequest
 {
@@ -39,6 +40,7 @@ final readonly class BackupSettingsRequest
         public ?string $uiLocale = null,
         #[Assert\Choice(choices: ['en', 'fr'])]
         public ?string $notificationLocale = null,
+        public ?bool $offWhenHouseEmpty = null,
     ) {
     }
 
@@ -57,6 +59,7 @@ final readonly class BackupSettingsRequest
             $this->weatherEntity,
             $this->uiLocale,
             $this->notificationLocale,
+            $this->offWhenHouseEmpty ?? true,
         );
     }
 }

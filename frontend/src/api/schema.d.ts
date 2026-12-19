@@ -757,6 +757,8 @@ export interface components {
             paused: boolean;
             trackedPersons: components["schemas"]["EntityId"][];
             houseEmptyDelaySeconds: number;
+            /** @description Once nobody has been home for `houseEmptyDelaySeconds`: true = everything off, false = absent preset (a room already off or more economical stays as it is). A PUT that leaves it out keeps the current choice. */
+            offWhenHouseEmpty: boolean;
             manualOverrideMinutes: number;
             vacation: components["schemas"]["Vacation"];
             weatherEntity: null | components["schemas"]["EntityId"];
@@ -777,6 +779,8 @@ export interface components {
             paused?: boolean;
             trackedPersons: components["schemas"]["EntityId"][];
             houseEmptyDelaySeconds: number;
+            /** @description Absent from older backups, read as true. */
+            offWhenHouseEmpty?: boolean;
             manualOverrideMinutes: number;
             vacation: components["schemas"]["Vacation"];
             weatherEntity: null | components["schemas"]["EntityId"];

@@ -171,6 +171,12 @@ async function onRestored(): Promise<void> {
           :invalid="!!errors['houseEmptyDelaySeconds']"
         />
       </FormField>
+      <FormField :label="t('settings.houseEmptyAction')">
+        <select v-model="form.offWhenHouseEmpty" class="input" data-test="house-empty-action">
+          <option :value="false">{{ t('settings.vacationAway') }}</option>
+          <option :value="true">{{ t('settings.vacationOff') }}</option>
+        </select>
+      </FormField>
     </section>
 
     <section class="card panel">

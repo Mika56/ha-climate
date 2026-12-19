@@ -10,6 +10,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * The global settings (`Settings` of the contract); the read-only `auditEntryCount` is ignored. A request that
  * leaves `paused` out keeps the current state of the pause: forgetting the field never resumes HA Climate.
+ * Likewise a request without `offWhenHouseEmpty` keeps what an empty house does.
  */
 final readonly class SettingsRequest
 {
@@ -35,6 +36,7 @@ final readonly class SettingsRequest
         public ?string $uiLocale = null,
         #[Assert\Choice(choices: ['en', 'fr'])]
         public ?string $notificationLocale = null,
+        public ?bool $offWhenHouseEmpty = null,
     ) {
     }
 }

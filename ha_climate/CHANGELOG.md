@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **House empty**: a new setting chooses what happens once nobody has been home for the delay: everything off
+  (as before, the default) or the **away preset**. With the away preset a room already off, or already more
+  economical (an open window, a lower manual setting), stays as it is.
+- Backups carry `offWhenHouseEmpty`; older backups are restored with everything off, as before.
+
 ## 0.3.0
 
 - Rooms now have a list of **presence signals** instead of a single presence sensor: a signal is an entity that

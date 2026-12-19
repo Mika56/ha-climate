@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace App\Domain\Decision\Rule;
 
+use App\Domain\Climate\HvacMode;
 use App\Domain\Decision\Decision;
 use App\Domain\Decision\Reason;
 use App\Domain\Decision\RoomEvaluationContext;
 use App\Domain\Decision\RoomRuleInterface;
 
 /**
- * Switches the room off once nobody has been home for the configured delay. Before that, the room carries on
- * and asks to be evaluated again the instant the delay elapses, so no Home Assistant event is needed.
+ * Once nobody has been home for the configured delay, the room is switched off or, if the policy says so,
+ * brought down to the absent preset (never above what the room would otherwise get: a room already off or
+ * already more economical stays as it is). Before the delay, the room carries on and asks to be evaluated
+ * again the instant the delay elapses, so no Home Assistant event is needed.
  */
 final readonly class HouseEmptyRule implements RoomRuleInterface
 {
@@ -28,10 +31,27 @@ final readonly class HouseEmptyRule implements RoomRuleInterface
         }
 
         $deadline = $since->modify(\sprintf('+%d seconds', $context->policy->houseEmptyDelaySeconds));
-        if ($deadline <= $context->now) {
-            return Decision::off(new Reason('reason.house_empty', ['since' => $since->format(\DATE_ATOM)]));
+        if ($deadline > $context->now) {
+            return $next($context)->withReevaluateAt($deadline);
         }
 
-        return $next($context)->withReevaluateAt($deadline);
+        $reason = new Reason('reason.house_empty', ['since' => $since->format(\DATE_ATOM)]);
+        if ($context->policy->offWhenHouseEmpty) {
+            return Decision::off($reason);
+        }
+
+        $decision = $next($context);
+        if (null === $decision->target) {
+            return $decision;
+        }
+
+        $mode = $context->mode();
+        $absent = $context->room->presetTemperatures->for($context->policy->absentPreset, $mode);
+        $saves = HvacMode::Heat === $mode ? $absent->isBelow($decision->target) : $absent->isAbove($decision->target);
+        if (!$saves) {
+            return $decision;
+        }
+
+        return new Decision($mode, $absent, $reason, $decision->reevaluateAt);
     }
 }

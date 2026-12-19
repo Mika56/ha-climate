@@ -274,6 +274,20 @@ final class BackupApiTest extends ApiTestCase
         self::assertCount(1, $this->auditEntries('audit.engine.resumed'));
     }
 
+    public function testABackupWithoutTheHouseEmptyChoiceSwitchesEverythingOff(): void
+    {
+        $backup = $this->call('exportConfiguration', 'GET', '/api/backup')->json();
+        $settings = (new Json($backup))->at('settings')->map();
+        self::assertTrue($settings['offWhenHouseEmpty']);
+        $this->call('restoreConfiguration', 'POST', '/api/backup/restore', [...$backup, 'settings' => [...$settings, 'offWhenHouseEmpty' => false]])->assertStatus(200);
+        self::assertFalse($this->call('getSettings', 'GET', '/api/settings')->json()['offWhenHouseEmpty']);
+        unset($settings['offWhenHouseEmpty']);
+
+        $this->call('restoreConfiguration', 'POST', '/api/backup/restore', [...$backup, 'settings' => $settings])->assertStatus(200);
+
+        self::assertTrue($this->call('getSettings', 'GET', '/api/settings')->json()['offWhenHouseEmpty']);
+    }
+
     public function testTheSeasonOffIsOnlyKnownToOldBackups(): void
     {
         $backup = $this->call('exportConfiguration', 'GET', '/api/backup')->json();

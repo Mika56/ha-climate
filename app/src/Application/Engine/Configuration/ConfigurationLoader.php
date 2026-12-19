@@ -63,6 +63,7 @@ final readonly class ConfigurationLoader
                 $settings->getHouseEmptyDelaySeconds(),
                 new PresetKey(self::VACANCY_PRESET),
                 new PresetKey(self::ABSENT_PRESET),
+                $settings->isOffWhenHouseEmpty(),
             ),
             $settings->getSeason(),
             $this->lenientEntityIds($settings->getTrackedPersons()),

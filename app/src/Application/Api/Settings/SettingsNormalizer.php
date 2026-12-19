@@ -31,6 +31,7 @@ final readonly class SettingsNormalizer
             'paused' => $settings->isPaused(),
             'trackedPersons' => $settings->getTrackedPersons(),
             'houseEmptyDelaySeconds' => $settings->getHouseEmptyDelaySeconds(),
+            'offWhenHouseEmpty' => $settings->isOffWhenHouseEmpty(),
             'manualOverrideMinutes' => $settings->getManualOverrideMinutes(),
             'vacation' => $this->vacation($settings),
             'weatherEntity' => $settings->getWeatherEntity(),
