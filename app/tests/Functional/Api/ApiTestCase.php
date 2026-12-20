@@ -24,6 +24,9 @@ use Symfony\Component\Clock\MockClock;
  */
 abstract class ApiTestCase extends WebTestCase
 {
+    /** The presets of a fresh installation. */
+    protected const array SEEDED_PRESETS = ['comfort', 'eco', 'night', 'away'];
+
     protected KernelBrowser $client;
 
     protected function setUp(): void
@@ -174,12 +177,33 @@ abstract class ApiTestCase extends WebTestCase
             'heatingScheduleId' => null,
             'coolingScheduleId' => null,
             'devices' => [['entityId' => $device, 'role' => 'reversible', 'minOnSeconds' => 300, 'minOffSeconds' => 120, 'hysteresis' => 0.5]],
-            'presetTemperatures' => [
+            'presetTemperatures' => self::presetTemperatures([
                 ['preset' => 'comfort', 'heat' => 21.0, 'cool' => 24.5],
-                ['preset' => 'eco', 'heat' => 18.0, 'cool' => null],
-            ],
+                ['preset' => 'eco', 'heat' => 18.0, 'cool' => null, 'coolOff' => true],
+            ]),
             ...$overrides,
         ];
+    }
+
+    /**
+     * The entries given, then every other preset of $keys off in both modes, so that the room is complete
+     * whatever its devices.
+     *
+     * @param list<array<string, mixed>> $given
+     * @param list<string>               $keys
+     *
+     * @return list<array<string, mixed>>
+     */
+    protected static function presetTemperatures(array $given, array $keys = self::SEEDED_PRESETS): array
+    {
+        $listed = array_column($given, 'preset');
+        foreach ($keys as $key) {
+            if (!\in_array($key, $listed, true)) {
+                $given[] = ['preset' => $key, 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => true];
+            }
+        }
+
+        return $given;
     }
 
     /**

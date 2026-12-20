@@ -14,7 +14,9 @@ import {
   emptyRoomForm,
   fromRoomForm,
   newSignal,
+  operatingModes,
   toRoomForm,
+  type PresetMode,
   type RoomForm,
 } from '@/lib/rooms'
 import { mdiClose, mdiDelete } from '@/lib/icons'
@@ -89,6 +91,12 @@ const signalIds = computed(() => form.value?.presenceSignals.map((s) => s.entity
 const heatingSchedules = computed(() => schedules.value.filter((s) => s.mode === 'heat'))
 const coolingSchedules = computed(() => schedules.value.filter((s) => s.mode === 'cool'))
 const roles: DeviceRole[] = ['heating', 'cooling', 'reversible']
+/** Only the modes the devices can run in need preset temperatures. */
+const presetModes = computed<PresetMode[]>(() => operatingModes(form.value?.devices ?? []))
+const modeHeading = (mode: PresetMode): string =>
+  mode === 'heat' ? t('rooms.heatingWinter') : t('rooms.coolingSummer')
+const offKey = (mode: PresetMode): 'heatOff' | 'coolOff' =>
+  mode === 'heat' ? 'heatOff' : 'coolOff'
 
 const known = (list: PickerEntity[], entityId: string): PickerEntity | undefined =>
   list.find((e) => e.entityId === entityId)
@@ -420,13 +428,15 @@ async function remove(): Promise<void> {
         <h3>{{ t('rooms.presetTemps') }}</h3>
         <p class="hint">{{ t('rooms.presetTempsHint') }}</p>
       </div>
-      <div class="scroll-x">
+      <p v-if="presetModes.length === 0" class="muted" data-test="preset-no-device">
+        {{ t('rooms.presetTempsNoDevice') }}
+      </p>
+      <div v-else class="scroll-x">
         <table class="tbl">
           <thead>
             <tr>
               <th scope="col">{{ t('rooms.preset') }}</th>
-              <th scope="col">{{ t('rooms.heatingWinter') }}</th>
-              <th scope="col">{{ t('rooms.coolingSummer') }}</th>
+              <th v-for="mode in presetModes" :key="mode" scope="col">{{ modeHeading(mode) }}</th>
             </tr>
           </thead>
           <tbody>
@@ -441,30 +451,34 @@ async function remove(): Promise<void> {
                   {{ presets.label(row.preset) }}
                 </span>
               </td>
-              <td>
-                <UnitInput
-                  v-model="row.heat"
-                  unit="°C"
-                  :step="0.5"
-                  nullable
-                  :label="t('rooms.presetHeat', { preset: presets.label(row.preset) })"
-                  :invalid="!!errors[`presetTemperatures[${i}].heat`]"
-                />
-                <span v-if="errors[`presetTemperatures[${i}].heat`]" class="err">{{
-                  errors[`presetTemperatures[${i}].heat`]
-                }}</span>
-              </td>
-              <td>
-                <UnitInput
-                  v-model="row.cool"
-                  unit="°C"
-                  :step="0.5"
-                  nullable
-                  :label="t('rooms.presetCool', { preset: presets.label(row.preset) })"
-                  :invalid="!!errors[`presetTemperatures[${i}].cool`]"
-                />
-                <span v-if="errors[`presetTemperatures[${i}].cool`]" class="err">{{
-                  errors[`presetTemperatures[${i}].cool`]
+              <td v-for="mode in presetModes" :key="mode">
+                <div class="preset-cell">
+                  <!-- An off preset shows no temperature; the one typed before comes back if it is unticked. -->
+                  <UnitInput
+                    :model-value="row[offKey(mode)] ? null : row[mode]"
+                    unit="°C"
+                    :step="0.5"
+                    nullable
+                    :disabled="row[offKey(mode)]"
+                    :label="
+                      t(mode === 'heat' ? 'rooms.presetHeat' : 'rooms.presetCool', {
+                        preset: presets.label(row.preset),
+                      })
+                    "
+                    :invalid="!!errors[`presetTemperatures[${i}].${mode}`]"
+                    :data-test="`preset-${row.preset}-${mode}`"
+                    @update:model-value="row[mode] = $event"
+                  />
+                  <label class="check preset-off">
+                    <input
+                      v-model="row[offKey(mode)]"
+                      type="checkbox"
+                      :data-test="`preset-${row.preset}-${mode}-off`"
+                    />{{ t('rooms.presetOff') }}
+                  </label>
+                </div>
+                <span v-if="errors[`presetTemperatures[${i}].${mode}`]" class="err">{{
+                  errors[`presetTemperatures[${i}].${mode}`]
                 }}</span>
               </td>
             </tr>
@@ -655,6 +669,22 @@ async function remove(): Promise<void> {
   .stack-table .actions-cell {
     text-align: right;
   }
+}
+.preset-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.preset-cell .unit {
+  flex: 0 1 auto;
+}
+.preset-cell .input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.preset-off {
+  min-height: 0;
+  white-space: nowrap;
 }
 .preset-name {
   display: inline-flex;

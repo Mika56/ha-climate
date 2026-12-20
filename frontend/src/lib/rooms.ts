@@ -49,9 +49,26 @@ function alignTemperatures(
   existing: PresetTemperature[],
   presetKeys: string[],
 ): PresetTemperature[] {
-  return presetKeys.map(
-    (key) => existing.find((p) => p.preset === key) ?? { preset: key, heat: null, cool: null },
-  )
+  return presetKeys.map((key) => {
+    const found = existing.find((p) => p.preset === key)
+    return {
+      preset: key,
+      heat: found?.heat ?? null,
+      cool: found?.cool ?? null,
+      heatOff: found?.heatOff ?? false,
+      coolOff: found?.coolOff ?? false,
+    }
+  })
+}
+
+export type PresetMode = 'heat' | 'cool'
+
+/** The modes the devices can run in, heat first: each preset needs a temperature, or off, in each of them. */
+export function operatingModes(devices: { role: DeviceRole }[]): PresetMode[] {
+  const modes: PresetMode[] = []
+  if (devices.some((d) => d.role === 'heating' || d.role === 'reversible')) modes.push('heat')
+  if (devices.some((d) => d.role === 'cooling' || d.role === 'reversible')) modes.push('cool')
+  return modes
 }
 
 export function emptyRoomForm(presetKeys: string[]): RoomForm {
@@ -119,7 +136,14 @@ export function fromRoomForm(form: RoomForm): RoomInput {
       minOffSeconds: toSeconds(d.minOffMinutes),
       hysteresis: d.hysteresis,
     })),
-    presetTemperatures: form.presetTemperatures.filter((p) => p.heat !== null || p.cool !== null),
+    // Every row is sent, so a missing temperature is reported on its own cell; an off mode has no temperature.
+    presetTemperatures: form.presetTemperatures.map((p) => ({
+      preset: p.preset,
+      heat: p.heatOff ? null : p.heat,
+      cool: p.coolOff ? null : p.cool,
+      heatOff: p.heatOff,
+      coolOff: p.coolOff,
+    })),
   }
 }
 

@@ -34,6 +34,8 @@ final readonly class RoomApplier
 
         $this->syncDevices($room, $request);
         $this->syncPresetTemperatures($room, $request, $presets);
+        // A backup from before the off setting may lack some; the API checker lets none through.
+        $room->switchOffMissingPresets($presets);
     }
 
     private function syncDevices(Room $room, RoomRequest $request): void
@@ -66,20 +68,19 @@ final readonly class RoomApplier
      */
     private function syncPresetTemperatures(Room $room, RoomRequest $request, array $presets): void
     {
-        /** @var array<string, float> $wanted indexed by "<preset key>/<mode>" */
+        /** @var array<string, float|null> $wanted indexed by "<preset key>/<mode>", null when off */
         $wanted = [];
         foreach ($request->presetTemperatures as $entry) {
-            if (null !== $entry->heat) {
-                $wanted[$entry->preset.'/'.HvacMode::Heat->value] = $entry->heat;
-            }
-            if (null !== $entry->cool) {
-                $wanted[$entry->preset.'/'.HvacMode::Cool->value] = $entry->cool;
+            foreach ([HvacMode::Heat, HvacMode::Cool] as $mode) {
+                if ($entry->isSet($mode)) {
+                    $wanted[$entry->preset.'/'.$mode->value] = $entry->isOff($mode) ? null : $entry->temperature($mode);
+                }
             }
         }
 
         foreach ($room->getPresetTemperatures()->toArray() as $existing) {
             $key = $existing->getPreset()->getKey().'/'.$existing->getMode()->value;
-            if (!isset($wanted[$key])) {
+            if (!\array_key_exists($key, $wanted)) {
                 $room->removePresetTemperature($existing);
 
                 continue;

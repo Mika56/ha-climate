@@ -100,6 +100,29 @@ final class PreheatRuleTest extends TestCase
         self::assertEquals(Fixtures::at('2026-10-26 16:00:00'), $waiting->reevaluateAt);
     }
 
+    public function testDoesNotAnticipateASlotWhosePresetIsOff(): void
+    {
+        // Comfort at 17:00 switches the room off: nothing to reach, eco 18 stays until then.
+        $facts = RoomFacts::none()->withHeatingRatePerHour(3.0);
+        $room = Contexts::room(true, temperatures: Contexts::temperatures()->withOff(Fixtures::preset('comfort'), HvacMode::Heat));
+
+        $decision = $this->resolve('2026-10-26 16:30:00', $facts, $room);
+
+        self::assertSame(18.0, $decision->target?->toFloat());
+        self::assertSame('reason.schedule', $decision->reason->code);
+        self::assertNull($decision->reevaluateAt);
+    }
+
+    public function testDoesNothingWhileTheCurrentPresetIsOff(): void
+    {
+        $room = Contexts::room(true, temperatures: Contexts::temperatures()->withOff(Fixtures::preset('eco'), HvacMode::Heat));
+
+        $decision = $this->resolve('2026-10-26 16:30:00', RoomFacts::none()->withHeatingRatePerHour(3.0), $room);
+
+        self::assertTrue($decision->isOff());
+        self::assertSame('reason.schedule', $decision->reason->code);
+    }
+
     public function testLeavesAnEasierNextSlotAlone(): void
     {
         // Comfort 21 until 08:30, then eco 18.

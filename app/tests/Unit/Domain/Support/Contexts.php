@@ -39,13 +39,13 @@ final class Contexts
         return $temperatures->with(Fixtures::preset('away'), HvacMode::Cool, Fixtures::temperature(30.0));
     }
 
-    public static function room(bool $preheat = false, int $preheatMaxMinutes = 120, int $vacancyDelay = 600): RoomConfiguration
+    public static function room(bool $preheat = false, int $preheatMaxMinutes = 120, int $vacancyDelay = 600, ?PresetTemperatures $temperatures = null): RoomConfiguration
     {
         return new RoomConfiguration(
             new RoomId('living'),
             'Living room',
             [Fixtures::device(DeviceRole::Reversible)],
-            self::temperatures(),
+            $temperatures ?? self::temperatures(),
             new ScheduleId('heat-week'),
             new ScheduleId('cool-week'),
             Fixtures::entity('sensor.living_temperature'),

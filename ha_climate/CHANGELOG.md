@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **A preset can be off in a room**: in the room editor, each preset has an **Off** box next to its heating and
+  cooling temperature. A preset that is off switches the room off while it applies (schedule slot, vacancy,
+  vacation, empty house), and no pre-heating anticipates it.
+- Every preset now needs a temperature or **Off** in each mode the room's devices can run in; the editor only
+  shows those modes. Before, a missing temperature was accepted, then the engine could not evaluate the room,
+  which silently disappeared from the overview and was no longer driven.
+- **Migration**: every preset that had no temperature in a mode the room's devices can run in becomes **Off**.
+  A preset created later starts **Off** in every room, and so do the missing ones of a restored backup.
+
 ## 0.4.0
 
 - **House empty**: a new setting chooses what happens once nobody has been home for the delay: everything off

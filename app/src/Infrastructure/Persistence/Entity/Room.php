@@ -284,16 +284,15 @@ final class Room
     }
 
     /**
-     * Creates or updates the temperature of a (preset, mode) pair.
+     * Creates or updates the temperature of a (preset, mode) pair; null switches the room off for it.
      */
-    public function setPresetTemperature(Preset $preset, HvacMode $mode, float $temperature): RoomPresetTemperature
+    public function setPresetTemperature(Preset $preset, HvacMode $mode, ?float $temperature): RoomPresetTemperature
     {
-        foreach ($this->presetTemperatures as $existing) {
-            if ($existing->getPreset() === $preset && $existing->getMode() === $mode) {
-                $existing->changeTemperature($temperature);
+        $existing = $this->findPresetTemperature($preset, $mode);
+        if (null !== $existing) {
+            $existing->changeTemperature($temperature);
 
-                return $existing;
-            }
+            return $existing;
         }
 
         $created = new RoomPresetTemperature($this, $preset, $mode, $temperature);
@@ -305,5 +304,55 @@ final class Room
     public function removePresetTemperature(RoomPresetTemperature $temperature): void
     {
         $this->presetTemperatures->removeElement($temperature);
+    }
+
+    /**
+     * The modes the devices of the room can run in, heat first: every preset needs a temperature, or off, in each.
+     *
+     * @return list<HvacMode>
+     */
+    public function operatingModes(): array
+    {
+        $modes = [];
+        foreach ([HvacMode::Heat, HvacMode::Cool] as $mode) {
+            foreach ($this->devices as $device) {
+                if ($device->getRole()->canOperateIn($mode)) {
+                    $modes[] = $mode;
+
+                    break;
+                }
+            }
+        }
+
+        return $modes;
+    }
+
+    /**
+     * Switches the room off for every preset that has no temperature in a mode its devices can run in, so that
+     * every preset the engine may meet has an explicit answer (a backup from before the off setting, a new preset).
+     *
+     * @param iterable<Preset> $presets
+     */
+    public function switchOffMissingPresets(iterable $presets): void
+    {
+        $modes = $this->operatingModes();
+        foreach ($presets as $preset) {
+            foreach ($modes as $mode) {
+                if (null === $this->findPresetTemperature($preset, $mode)) {
+                    $this->setPresetTemperature($preset, $mode, null);
+                }
+            }
+        }
+    }
+
+    private function findPresetTemperature(Preset $preset, HvacMode $mode): ?RoomPresetTemperature
+    {
+        foreach ($this->presetTemperatures as $existing) {
+            if ($existing->getPreset() === $preset && $existing->getMode() === $mode) {
+                return $existing;
+            }
+        }
+
+        return null;
     }
 }

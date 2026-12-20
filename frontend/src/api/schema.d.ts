@@ -665,10 +665,21 @@ export interface components {
             /** @description Required (non-blank, max 255) for `equals`, must be null otherwise. */
             value?: string | null;
         };
+        /** @description The temperatures of one preset in a room. In each mode the devices of the room can run in (heat when one heats or is reversible, cool when one cools or is reversible), every preset needs a temperature or to be off: the room is then switched off while the preset applies. An off mode has no temperature. A room returns one entry per preset that has a temperature or is off. */
         PresetTemperature: {
             preset: components["schemas"]["PresetKey"];
             heat: number | null;
             cool: number | null;
+            /**
+             * @description The room is off while this preset applies in heating.
+             * @default false
+             */
+            heatOff: boolean;
+            /**
+             * @description The room is off while this preset applies in cooling.
+             * @default false
+             */
+            coolOff: boolean;
         };
         RoomInput: {
             name: string;

@@ -202,6 +202,53 @@ final class RoomTest extends TestCase
         self::assertCount(0, $room->getPresetTemperatures());
     }
 
+    public function testAPresetTemperatureCanBeOff(): void
+    {
+        $room = new Room('A');
+        $preset = new Preset('night', 'Night', '#4a55a2');
+
+        $temperature = $room->setPresetTemperature($preset, HvacMode::Heat, null);
+        self::assertTrue($temperature->isOff());
+        self::assertNull($temperature->getTemperature());
+
+        self::assertSame($temperature, $room->setPresetTemperature($preset, HvacMode::Heat, 17.0), 'The same pair is updated.');
+        self::assertFalse($temperature->isOff());
+        self::assertSame(17.0, $temperature->getTemperature());
+    }
+
+    public function testTheOperatingModesFollowTheDeviceRoles(): void
+    {
+        $room = new Room('A');
+        self::assertSame([], $room->operatingModes());
+
+        $room->addDevice('climate.a', DeviceRole::Cooling);
+        self::assertSame([HvacMode::Cool], $room->operatingModes());
+
+        $room->addDevice('climate.b', DeviceRole::Heating);
+        self::assertSame([HvacMode::Heat, HvacMode::Cool], $room->operatingModes());
+
+        $reversible = new Room('B');
+        $reversible->addDevice('climate.c', DeviceRole::Reversible);
+        self::assertSame([HvacMode::Heat, HvacMode::Cool], $reversible->operatingModes());
+    }
+
+    public function testMissingPresetsAreSwitchedOffInTheOperatingModesOnly(): void
+    {
+        $room = new Room('A');
+        $room->addDevice('climate.a', DeviceRole::Heating);
+        $comfort = new Preset('comfort', 'Comfort', '#ff9800');
+        $night = new Preset('night', 'Night', '#4a55a2');
+        $room->setPresetTemperature($comfort, HvacMode::Heat, 21.0);
+
+        $room->switchOffMissingPresets([$comfort, $night]);
+
+        $entries = [];
+        foreach ($room->getPresetTemperatures() as $entry) {
+            $entries[$entry->getPreset()->getKey().'/'.$entry->getMode()->value] = $entry->getTemperature();
+        }
+        self::assertSame(['comfort/heat' => 21.0, 'night/heat' => null], $entries);
+    }
+
     /**
      * @return iterable<string, array{string, string}>
      */

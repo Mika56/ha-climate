@@ -17,7 +17,7 @@ import type {
   UserPreferences,
   ValidationError,
 } from '@/api/types'
-import { fromRoomForm, toRoomForm } from '@/lib/rooms'
+import { fromRoomForm, operatingModes, toRoomForm } from '@/lib/rooms'
 import { MINUTE, buildDiscovery } from './data'
 import { allStatuses, computeStatus, mockDb as db, newId, statusBus } from './db'
 
@@ -68,6 +68,17 @@ export function validateRoom(input: RoomInput): Violation[] {
     if (p.heat !== null) bound(`presetTemperatures[${i}].heat`, p.heat, 5, 35)
     if (p.cool !== null) bound(`presetTemperatures[${i}].cool`, p.cool, 5, 35)
   })
+  for (const mode of operatingModes(input.devices)) {
+    for (const preset of db.presets) {
+      const i = input.presetTemperatures.findIndex((p) => p.preset === preset.key)
+      const row = input.presetTemperatures[i]
+      if (row && (row[`${mode}Off`] || row[mode] !== null)) continue
+      v.push({
+        path: i < 0 ? 'presetTemperatures' : `presetTemperatures[${i}].${mode}`,
+        message: `Préréglage « ${preset.key} » : saisissez une température ou cochez « Éteint ».`,
+      })
+    }
+  }
   return v
 }
 
@@ -334,6 +345,17 @@ export const handlers = [
     }
     if (db.presets.some((p) => p.key === preset.key)) return fail(409, 'preset_exists')
     db.presets.push(preset)
+    // As the server does: a new preset switches every room off until it gets a temperature.
+    for (const room of db.rooms) {
+      const modes = operatingModes(room.devices)
+      room.presetTemperatures.push({
+        preset: preset.key,
+        heat: null,
+        cool: null,
+        heatOff: modes.includes('heat'),
+        coolOff: modes.includes('cool'),
+      })
+    }
     return json<Preset>(preset, 201)
   }),
   http.put('*/api/presets/:presetKey', async ({ params, request }) => {

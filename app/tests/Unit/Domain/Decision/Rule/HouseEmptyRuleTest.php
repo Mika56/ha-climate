@@ -115,6 +115,18 @@ final class HouseEmptyRuleTest extends TestCase
         self::assertSame('reason.override', $decision->reason->code);
     }
 
+    public function testWithTheAbsentPresetOffTheRoomIsSwitchedOff(): void
+    {
+        $facts = RoomFacts::none()->withHouseEmptySince(Fixtures::at('2026-10-26 07:00:00'));
+        $room = Contexts::room(temperatures: Contexts::temperatures()->withOff(Fixtures::preset('away'), HvacMode::Heat));
+
+        $decision = (new TargetResolver([new HouseEmptyRule(), new ScheduleRule()]))
+            ->resolve(Contexts::make('2026-10-26 07:30:00', facts: $facts, room: $room, offWhenHouseEmpty: false));
+
+        self::assertTrue($decision->isOff());
+        self::assertSame('reason.house_empty', $decision->reason->code);
+    }
+
     public function testPriority(): void
     {
         self::assertSame(700, HouseEmptyRule::priority());

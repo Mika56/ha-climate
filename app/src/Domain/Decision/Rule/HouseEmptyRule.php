@@ -13,8 +13,9 @@ use App\Domain\Decision\RoomRuleInterface;
 /**
  * Once nobody has been home for the configured delay, the room is switched off or, if the policy says so,
  * brought down to the absent preset (never above what the room would otherwise get: a room already off or
- * already more economical stays as it is). Before the delay, the room carries on and asks to be evaluated
- * again the instant the delay elapses, so no Home Assistant event is needed.
+ * already more economical stays as it is; an absent preset the room is off for switches it off). Before the
+ * delay, the room carries on and asks to be evaluated again the instant the delay elapses, so no Home Assistant
+ * event is needed.
  */
 final readonly class HouseEmptyRule implements RoomRuleInterface
 {
@@ -47,6 +48,10 @@ final readonly class HouseEmptyRule implements RoomRuleInterface
 
         $mode = $context->mode();
         $absent = $context->room->presetTemperatures->for($context->policy->absentPreset, $mode);
+        if (null === $absent) {
+            return new Decision(HvacMode::Off, null, $reason, $decision->reevaluateAt);
+        }
+
         $saves = HvacMode::Heat === $mode ? $absent->isBelow($decision->target) : $absent->isAbove($decision->target);
         if (!$saves) {
             return $decision;

@@ -39,10 +39,10 @@ export const presets: Preset[] = [
 ]
 
 const presetTemperatures = [
-  { preset: 'comfort', heat: 21, cool: 24 },
-  { preset: 'eco', heat: 19, cool: 27 },
-  { preset: 'night', heat: 17, cool: 25 },
-  { preset: 'away', heat: 16, cool: 29 },
+  { preset: 'comfort', heat: 21, cool: 24, heatOff: false, coolOff: false },
+  { preset: 'eco', heat: 19, cool: 27, heatOff: false, coolOff: false },
+  { preset: 'night', heat: 17, cool: null, heatOff: false, coolOff: true },
+  { preset: 'away', heat: 16, cool: 29, heatOff: false, coolOff: false },
 ]
 
 interface RoomSeed {

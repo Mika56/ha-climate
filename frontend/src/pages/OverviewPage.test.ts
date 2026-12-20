@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ID } from '@/mocks/data'
-import { allStatuses, mockDb } from '@/mocks/db'
+import { allStatuses, mockDb, resetMockDb } from '@/mocks/db'
 import { FakeEventSource } from '@/mocks/fakeEventSource'
 import { server } from '@/test/server'
 import { mountApp, settle } from '@/test/utils'
@@ -13,6 +13,14 @@ function card(wrapper: Awaited<ReturnType<typeof mountApp>>['wrapper'], name: st
 }
 
 describe('OverviewPage', () => {
+  // The mock data is relative to now ("until" = now + 90 min): pin a midday clock so
+  // no end time lands on the next day, which would be rendered with a date.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 5, 15, 12, 0))
+    resetMockDb()
+  })
+
   it('shows season, presence, weather, vacation, alerts, room cards and recent decisions', async () => {
     const { wrapper } = await mountApp('/')
     const text = wrapper.text()

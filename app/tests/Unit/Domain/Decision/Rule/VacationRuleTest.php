@@ -58,6 +58,54 @@ final class VacationRuleTest extends TestCase
         self::assertSame('reason.vacation', $decision->reason->code);
     }
 
+    public function testAnAbsentPresetThatIsOffSwitchesTheRoomOff(): void
+    {
+        $room = Contexts::room(true, temperatures: Contexts::temperatures()->withOff(Fixtures::preset('away'), HvacMode::Heat));
+
+        $decision = $this->resolve('2026-10-27 12:00:00', offDuringVacation: false, room: $room);
+
+        self::assertTrue($decision->isOff());
+        self::assertSame('reason.vacation', $decision->reason->code);
+    }
+
+    public function testWithTheAbsentPresetOffTheLeadIsMeasuredFromTheCurrentTemperature(): void
+    {
+        // Comfort 21 at the return, the room is at 15: 6 degrees at 3 degrees per hour, two hours.
+        $room = Contexts::room(true, 300, temperatures: Contexts::temperatures()->withOff(Fixtures::preset('away'), HvacMode::Heat));
+        $facts = RoomFacts::none()
+            ->withVacation($this->vacation(offDuringVacation: false))
+            ->withHeatingRatePerHour(3.0)
+            ->withCurrentTemperature(Fixtures::temperature(15.0));
+
+        $decision = (new TargetResolver([new VacationRule(), new ScheduleRule()]))
+            ->resolve(Contexts::make('2026-10-28 12:00:00', facts: $facts, room: $room));
+
+        self::assertTrue($decision->isOff());
+        self::assertEquals(Fixtures::at('2026-10-30 16:00:00'), $decision->reevaluateAt);
+    }
+
+    public function testWithTheAbsentPresetOffAndNoTemperatureTheLeadIsTheRoomMaximum(): void
+    {
+        $room = Contexts::room(true, 300, temperatures: Contexts::temperatures()->withOff(Fixtures::preset('away'), HvacMode::Heat));
+
+        $decision = $this->resolve('2026-10-28 12:00:00', offDuringVacation: false, room: $room);
+
+        self::assertEquals(Fixtures::at('2026-10-30 13:00:00'), $decision->reevaluateAt);
+    }
+
+    public function testAReturnOnAPresetThatIsOffNeedsNoLeadAndRaisesNothing(): void
+    {
+        $room = Contexts::room(true, temperatures: Contexts::temperatures()->withOff(Fixtures::preset('comfort'), HvacMode::Heat));
+
+        $away = $this->resolve('2026-10-30 17:00:00', room: $room);
+        $back = $this->resolve('2026-10-30 18:00:00', room: $room);
+
+        self::assertSame('reason.vacation', $away->reason->code);
+        self::assertEquals(Fixtures::at('2026-10-30 18:00:00'), $away->reevaluateAt);
+        self::assertTrue($back->isOff());
+        self::assertSame('reason.schedule', $back->reason->code);
+    }
+
     public function testKeepsTheAbsentPresetForCooling(): void
     {
         $decision = $this->resolve('2026-10-27 12:00:00', season: Season::Summer, offDuringVacation: false);
