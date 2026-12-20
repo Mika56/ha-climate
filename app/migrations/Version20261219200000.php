@@ -40,11 +40,13 @@ final class Version20261219200000 extends AbstractMigration
 
         $this->rebuild('DEFAULT NULL');
 
+        // The ids are bound as strings, as the ORM's uuid type binds them: SQLite stores them as TEXT, and a BLOB
+        // would never equal the TEXT id of its room or preset (the foreign keys would fail).
         foreach ($missing as $row) {
             $this->addSql(
                 'INSERT INTO room_preset_temperature (id, mode, temperature, room_id, preset_id) VALUES (?, ?, NULL, ?, ?)',
                 [Uuid::v7()->toBinary(), $row['mode'], $row['room_id'], $row['preset_id']],
-                [ParameterType::BINARY, ParameterType::STRING, ParameterType::BINARY, ParameterType::BINARY],
+                [ParameterType::STRING, ParameterType::STRING, ParameterType::STRING, ParameterType::STRING],
             );
         }
     }
