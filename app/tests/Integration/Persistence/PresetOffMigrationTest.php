@@ -8,6 +8,7 @@ use App\Infrastructure\Persistence\Entity\RoomPresetTemperature;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
+use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -102,7 +103,12 @@ final class PresetOffMigrationTest extends TestCase
             self::assertIsString($row['room']);
             self::assertIsString($row['preset']);
             self::assertIsString($row['mode']);
-            $temperatures[$row['room'].' '.$row['preset'].' '.$row['mode']] = null === $row['temperature'] ? null : (float) $row['temperature'];
+            $temperature = $row['temperature'];
+            if (null !== $temperature) {
+                self::assertIsNumeric($temperature);
+                $temperature = (float) $temperature;
+            }
+            $temperatures[$row['room'].' '.$row['preset'].' '.$row['mode']] = $temperature;
         }
         ksort($temperatures);
 
@@ -113,6 +119,8 @@ final class PresetOffMigrationTest extends TestCase
     {
         foreach ($this->connection->fetchAllAssociative('PRAGMA table_info(room_preset_temperature)') as $column) {
             if ('temperature' === $column['name']) {
+                self::assertIsNumeric($column['notnull']);
+
                 return (int) $column['notnull'];
             }
         }
@@ -164,7 +172,11 @@ final class PresetOffMigrationTest extends TestCase
 
         'up' === $direction ? $migration->up(new Schema()) : $migration->down(new Schema());
         foreach ($migration->getSql() as $query) {
-            $this->connection->executeStatement($query->getStatement(), $query->getParameters(), $query->getTypes());
+            /** @var array<int, mixed> $parameters */
+            $parameters = $query->getParameters();
+            /** @var array<int, ParameterType> $types */
+            $types = $query->getTypes();
+            $this->connection->executeStatement($query->getStatement(), $parameters, $types);
         }
     }
 }
