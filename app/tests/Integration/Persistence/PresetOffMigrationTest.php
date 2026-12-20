@@ -70,6 +70,10 @@ final class PresetOffMigrationTest extends TestCase
             'Reversible night heat' => null,
         ], $this->temperatures());
         self::assertSame(0, $this->notNull());
+        self::assertSame(
+            [['type' => 'text']],
+            $this->connection->fetchAllAssociative('SELECT DISTINCT typeof(id) AS type FROM room_preset_temperature UNION SELECT DISTINCT typeof(room_id) FROM room_preset_temperature UNION SELECT DISTINCT typeof(preset_id) FROM room_preset_temperature'),
+        );
 
         // The table keeps its constraints: one entry per (room, preset, mode), removed with the room.
         $this->connection->executeStatement('DELETE FROM room WHERE name = ?', ['Reversible']);
@@ -139,23 +143,21 @@ final class PresetOffMigrationTest extends TestCase
     }
 
     /**
-     * @param array<string, string|int|float> $values the ids (`id` and `*_id`) are hexadecimal blobs
+     * @param array<string, string|int|float> $values the ids (`id` and `*_id`) are hexadecimal, stored as the ORM's
+     *                                                uuid type stores them: raw bytes bound as a string (TEXT in SQLite)
      */
     private function insert(string $table, array $values): void
     {
-        $placeholders = [];
         $parameters = [];
         foreach ($values as $column => $value) {
             if ('id' === $column || ('entity_id' !== $column && str_ends_with($column, '_id'))) {
-                $placeholders[] = "x'".$value."'";
-
-                continue;
+                $value = hex2bin(str_pad((string) $value, 32, '0', \STR_PAD_LEFT));
+                self::assertIsString($value);
             }
-            $placeholders[] = '?';
             $parameters[] = $value;
         }
         $this->connection->executeStatement(
-            \sprintf('INSERT INTO %s (%s) VALUES (%s)', $table, implode(', ', array_keys($values)), implode(', ', $placeholders)),
+            \sprintf('INSERT INTO %s (%s) VALUES (%s)', $table, implode(', ', array_keys($values)), implode(', ', array_fill(0, \count($values), '?'))),
             $parameters,
         );
     }
