@@ -27,8 +27,8 @@ final class PresetTemperaturesTest extends TestCase
             ->with($eco, HvacMode::Heat, new Temperature(18.0))
             ->with($eco, HvacMode::Cool, new Temperature(27.0));
 
-        self::assertSame(18.0, $temperatures->for($eco, HvacMode::Heat)->toFloat());
-        self::assertSame(27.0, $temperatures->for($eco, HvacMode::Cool)->toFloat());
+        self::assertSame(18.0, $temperatures->for($eco, HvacMode::Heat)?->toFloat());
+        self::assertSame(27.0, $temperatures->for($eco, HvacMode::Cool)?->toFloat());
         self::assertTrue($temperatures->has($eco, HvacMode::Heat));
     }
 
@@ -38,8 +38,32 @@ final class PresetTemperaturesTest extends TestCase
         $original = PresetTemperatures::empty()->with($eco, HvacMode::Heat, new Temperature(18.0));
         $changed = $original->with($eco, HvacMode::Heat, new Temperature(19.0));
 
-        self::assertSame(18.0, $original->for($eco, HvacMode::Heat)->toFloat());
-        self::assertSame(19.0, $changed->for($eco, HvacMode::Heat)->toFloat());
+        self::assertSame(18.0, $original->for($eco, HvacMode::Heat)?->toFloat());
+        self::assertSame(19.0, $changed->for($eco, HvacMode::Heat)?->toFloat());
+    }
+
+    public function testAPairCanBeOff(): void
+    {
+        $night = new PresetKey('night');
+        $temperatures = PresetTemperatures::empty()
+            ->with($night, HvacMode::Heat, new Temperature(17.0))
+            ->withOff($night, HvacMode::Cool);
+
+        self::assertTrue($temperatures->has($night, HvacMode::Cool));
+        self::assertTrue($temperatures->isOff($night, HvacMode::Cool));
+        self::assertNull($temperatures->for($night, HvacMode::Cool));
+        self::assertFalse($temperatures->isOff($night, HvacMode::Heat));
+
+        $back = $temperatures->with($night, HvacMode::Cool, new Temperature(25.0));
+        self::assertSame(25.0, $back->for($night, HvacMode::Cool)?->toFloat());
+        self::assertTrue($temperatures->isOff($night, HvacMode::Cool), 'withOff/with return copies');
+    }
+
+    public function testOffCannotBeSetForTheOffMode(): void
+    {
+        $this->expectException(InvalidValueException::class);
+
+        PresetTemperatures::empty()->withOff(new PresetKey('eco'), HvacMode::Off);
     }
 
     public function testMissingTemperatureThrows(): void

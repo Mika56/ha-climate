@@ -6,6 +6,8 @@ api:
     unknown_room: 'Unknown room.'
     schedule_mode: 'A {mode, select, heat {heating} other {cooling}} schedule is required here.'
     duplicate_value: 'This value is given twice.'
+    preset_temperature_required: 'Preset "{preset}": enter a {mode, select, heat {heating} other {cooling}} temperature or tick "Off".'
+    preset_off_with_temperature: 'A preset that is off has no temperature.'
     device_taken: 'This device is already used by the room {room}.'
     required_preset: 'The preset "{preset}" is required: the engine uses it for the vacancy and absence policies.'
     unsupported_format: 'This file is not a HA Climate backup of a supported version.'

@@ -13,7 +13,8 @@ use App\Domain\Decision\RoomRuleInterface;
 /**
  * Lowers the comfort of a room nobody is in: after the room's vacancy delay, the vacancy preset replaces the
  * target, but only when it is more economical than what the rest of the chain decided (lower when heating,
- * higher when cooling). Before the delay elapses, the room asks to be evaluated again at that instant.
+ * higher when cooling). A vacancy preset the room is off for switches it off. Before the delay elapses, the
+ * room asks to be evaluated again at that instant.
  */
 final readonly class RoomVacancyRule implements RoomRuleInterface
 {
@@ -42,16 +43,16 @@ final readonly class RoomVacancyRule implements RoomRuleInterface
 
         $preset = $context->policy->vacancyPreset;
         $economical = $context->room->presetTemperatures->for($preset, $mode);
+        $reason = new Reason('reason.room_vacant', ['preset' => (string) $preset, 'since' => $since->format(\DATE_ATOM)]);
+        if (null === $economical) {
+            return new Decision(HvacMode::Off, null, $reason, $decision->reevaluateAt);
+        }
+
         $saves = HvacMode::Heat === $mode ? $economical->isBelow($decision->target) : $economical->isAbove($decision->target);
         if (!$saves) {
             return $decision;
         }
 
-        return new Decision(
-            $mode,
-            $economical,
-            new Reason('reason.room_vacant', ['preset' => (string) $preset, 'since' => $since->format(\DATE_ATOM)]),
-            $decision->reevaluateAt,
-        );
+        return new Decision($mode, $economical, $reason, $decision->reevaluateAt);
     }
 }

@@ -95,14 +95,35 @@ describe('RoomsPage', () => {
     expect(wrapper.find('[data-test="room-title"]').text()).toBe('Nouvelle pièce')
     await setInput(wrapper, '[data-test="room-name"]', 'Garage')
     await setInput(wrapper, '[data-test="room-area"]', '')
+    expect(wrapper.find('[data-test="preset-no-device"]').exists()).toBe(true)
     await wrapper.find('[data-test="add-device"] [data-test="picker-trigger"]').trigger('click')
     await wrapper
       .find('[data-test="picker-option"][data-entity-id="climate.bureau_radiateur"]')
       .trigger('click')
     await wrapper.find('[data-test="heating-schedule"]').setValue(ID.semaine)
+
+    // A heating device: every preset needs a heating temperature or "Off", and no cooling column is shown.
+    expect(wrapper.find('[data-test="preset-comfort-cool"]').exists()).toBe(false)
+    await wrapper.find('form').trigger('submit')
+    await settle()
+    expect(mockDb.rooms.at(-1)?.name).not.toBe('Garage')
+    expect(wrapper.find('[data-test="preset-night-heat"] input').attributes('aria-invalid')).toBe(
+      'true',
+    )
+
+    await setInput(wrapper, '[data-test="preset-comfort-heat"] input', '20')
+    await setInput(wrapper, '[data-test="preset-eco-heat"] input', '18')
+    await setInput(wrapper, '[data-test="preset-away-heat"] input', '15')
+    await wrapper.find('[data-test="preset-night-heat-off"]').setValue(true)
+    expect(
+      wrapper.find('[data-test="preset-night-heat"] input').attributes('disabled'),
+    ).toBeDefined()
     await wrapper.find('form').trigger('submit')
     await settle()
     expect(mockDb.rooms.at(-1)?.name).toBe('Garage')
+    expect(mockDb.rooms.at(-1)?.presetTemperatures.find((p) => p.preset === 'night')).toMatchObject(
+      { heat: null, heatOff: true },
+    )
     expect(mockDb.rooms.at(-1)?.devices[0].entityId).toBe('climate.bureau_radiateur')
     expect(router.currentRoute.value.path).toBe(`/rooms/${mockDb.rooms.at(-1)?.id}`)
   })

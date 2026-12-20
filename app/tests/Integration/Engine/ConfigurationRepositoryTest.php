@@ -37,6 +37,11 @@ final class ConfigurationRepositoryTest extends EngineTestCase
         $room = $this->createRoom(role: DeviceRole::Reversible, withCoolingSchedule: true, nightAnchor: 'input_datetime.bedtime');
         $room->configureDelays(600, 90, 1200);
         $room->configurePreheat(true, 45);
+        foreach ($room->getPresetTemperatures() as $temperature) {
+            if (HvacMode::Cool === $temperature->getMode() && 'eco' === $temperature->getPreset()->getKey()) {
+                $temperature->changeTemperature(null);
+            }
+        }
         $this->em()->flush();
         $configuration = $this->service(ConfigurationRepository::class);
 
@@ -48,8 +53,10 @@ final class ConfigurationRepositoryTest extends EngineTestCase
         self::assertSame('Living room', $living->name);
         self::assertSame(self::DEVICE, (string) $living->devices[0]->entityId);
         self::assertSame(DeviceRole::Reversible, $living->devices[0]->role);
-        self::assertSame(21.0, $living->presetTemperatures->for(new PresetKey('comfort'), HvacMode::Heat)->toFloat());
-        self::assertSame(26.0, $living->presetTemperatures->for(new PresetKey('night'), HvacMode::Cool)->toFloat());
+        self::assertSame(21.0, $living->presetTemperatures->for(new PresetKey('comfort'), HvacMode::Heat)?->toFloat());
+        self::assertSame(26.0, $living->presetTemperatures->for(new PresetKey('night'), HvacMode::Cool)?->toFloat());
+        self::assertTrue($living->presetTemperatures->isOff(new PresetKey('eco'), HvacMode::Cool));
+        self::assertFalse($living->presetTemperatures->isOff(new PresetKey('eco'), HvacMode::Heat));
         self::assertSame(self::SENSOR, (string) $living->temperatureSensor);
         self::assertSame(['binary_sensor.living_room_presence'], array_map(static fn (PresenceSignal $signal): string => (string) $signal->entityId, $living->presenceSignals));
         self::assertSame(['binary_sensor.living_room_window'], array_map(strval(...), $living->openings));

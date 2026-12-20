@@ -32,6 +32,11 @@ Everything else is configured in the add-on's own interface. Restart the add-on 
    (for example "bedtime"), and applies a preset.
 3. **Rooms**: add a room, pick its temperature sensor, optional presence signals (see [Presence signals](#presence-signals)), window/door contacts and its
    climate devices (heating, cooling or reversible), set the temperature of each preset, then assign the schedule.
+   Every preset needs a temperature, or **Off**, in each mode the devices can run in (heating when a device heats
+   or is reversible, cooling when one cools or is reversible). A preset that is **Off** switches the room off while
+   it applies: when the schedule is on it, when the room is vacant (eco), during a vacation or when the house is
+   empty (away). No pre-heating happens ahead of a slot whose preset is off. A new preset starts **Off** in every
+   room until you give it a temperature.
 4. **Overview**: each room shows its current temperature, what the engine decided and *why* (the reason is always
    displayed). You can apply a temporary boost or manual override from there.
 

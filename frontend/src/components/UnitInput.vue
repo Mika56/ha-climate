@@ -10,8 +10,17 @@ const props = withDefaults(
     invalid?: boolean
     /** Allow an empty value (emits null). */
     nullable?: boolean
+    disabled?: boolean
   }>(),
-  { step: 1, min: undefined, max: undefined, label: undefined, invalid: false, nullable: false },
+  {
+    step: 1,
+    min: undefined,
+    max: undefined,
+    label: undefined,
+    invalid: false,
+    nullable: false,
+    disabled: false,
+  },
 )
 const emit = defineEmits<{ 'update:modelValue': [value: N] }>()
 
@@ -38,6 +47,7 @@ function onInput(event: Event): void {
       :max="max"
       :aria-label="label"
       :aria-invalid="invalid || undefined"
+      :disabled="disabled"
       @input="onInput"
     />
     <span>{{ unit }}</span>

@@ -13,7 +13,8 @@ use App\Domain\Decision\RoomRuleInterface;
 /**
  * Anticipates a more demanding slot (warmer when heating, cooler when cooling) so the room is at the slot's
  * target when the slot starts. Kept apart from the schedule rule, which stays a pure "slot in force" lookup:
- * this rule wraps its answer and only ever replaces the target by the next slot's one, earlier.
+ * this rule wraps its answer and only ever replaces the target by the next slot's one, earlier. Nothing is
+ * anticipated while the room is off, nor ahead of a slot whose preset switches the room off.
  *
  * It sits just above the schedule rule so every rule above it (vacancy, override...) sees the anticipated target.
  */
@@ -35,7 +36,7 @@ final readonly class PreheatRule implements RoomRuleInterface
 
         $following = $schedule->nextSlotAfter($context->now, $context->anchors);
         $nextTarget = $context->room->presetTemperatures->for($following->presetKey(), $mode);
-        if (!PreheatLead::isHarder($mode, $decision->target, $nextTarget)) {
+        if (null === $nextTarget || !PreheatLead::isHarder($mode, $decision->target, $nextTarget)) {
             return $decision;
         }
 

@@ -19,7 +19,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Checks a room request against the data it points at: the schedules and presets must exist, schedules must
- * fit the mode they are used for, the presence signals must be consistent, and a device cannot be driven by two rooms.
+ * fit the mode they are used for, every preset needs a temperature or to be off in each mode the devices can run
+ * in, the presence signals must be consistent, and a device cannot be driven by two rooms.
  */
 final readonly class RoomChecker
 {
@@ -60,6 +61,7 @@ final readonly class RoomChecker
             }
             $seen[$entry->preset] = true;
         }
+        $this->checkPresetTemperatures($request, $presets, $violations);
 
         $this->presenceSignals->check($request->signals(), 'presenceSignals', $violations);
 
@@ -80,6 +82,55 @@ final readonly class RoomChecker
         $violations->throwIfAny();
 
         return ['heating' => $heating, 'cooling' => $cooling, 'presets' => $presets];
+    }
+
+    /**
+     * @param array<string, Preset> $presets every preset by key
+     */
+    private function checkPresetTemperatures(RoomRequest $request, array $presets, Violations $violations): void
+    {
+        $entries = [];
+        foreach ($request->presetTemperatures as $index => $entry) {
+            $entries[$entry->preset] ??= $index;
+            foreach ([HvacMode::Heat, HvacMode::Cool] as $mode) {
+                if ($entry->isOff($mode) && null !== $entry->temperature($mode)) {
+                    $violations->add(\sprintf('presetTemperatures[%d].%s', $index, $mode->value), 'api.preset_off_with_temperature');
+                }
+            }
+        }
+
+        foreach (self::operatingModes($request) as $mode) {
+            foreach (array_keys($presets) as $key) {
+                $index = $entries[$key] ?? null;
+                if (null !== $index && $request->presetTemperatures[$index]->isSet($mode)) {
+                    continue;
+                }
+
+                $path = null === $index ? 'presetTemperatures' : \sprintf('presetTemperatures[%d].%s', $index, $mode->value);
+                $violations->add($path, 'api.preset_temperature_required', ['preset' => $key, 'mode' => $mode->value]);
+            }
+        }
+    }
+
+    /**
+     * The modes the devices of the request can run in.
+     *
+     * @return list<HvacMode>
+     */
+    private static function operatingModes(RoomRequest $request): array
+    {
+        return array_values(array_filter(
+            [HvacMode::Heat, HvacMode::Cool],
+            static function (HvacMode $mode) use ($request): bool {
+                foreach ($request->devices as $device) {
+                    if ($device->role->canOperateIn($mode)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            },
+        ));
     }
 
     private function schedule(?string $id, HvacMode $mode, string $path, Violations $violations): ?Schedule

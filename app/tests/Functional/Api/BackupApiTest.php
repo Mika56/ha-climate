@@ -82,11 +82,16 @@ final class BackupApiTest extends ApiTestCase
         $this->call('createPreset', 'POST', '/api/presets', ['key' => 'party', 'label' => 'Party', 'color' => '#abcdef', 'position' => 9]);
         $heating = $this->createSchedule('Heating', 'heat');
         $cooling = $this->createSchedule('Cooling', 'cool');
-        $this->createRoom('Living room', 'climate.living', ['heatingScheduleId' => $heating, 'coolingScheduleId' => $cooling]);
+        $presets = [...self::SEEDED_PRESETS, 'party'];
+        $this->createRoom('Living room', 'climate.living', [
+            'heatingScheduleId' => $heating,
+            'coolingScheduleId' => $cooling,
+            'presetTemperatures' => self::presetTemperatures([['preset' => 'comfort', 'heat' => 21.0, 'cool' => 24.5], ['preset' => 'eco', 'heat' => 18.0, 'cool' => null, 'coolOff' => true]], $presets),
+        ]);
         $this->createRoom('Bedroom', 'climate.bedroom', [
             'heatingScheduleId' => $heating,
             'devices' => [['entityId' => 'climate.bed_a', 'role' => 'heating', 'minOnSeconds' => 60, 'minOffSeconds' => 30, 'hysteresis' => 1.0], ['entityId' => 'climate.bed_b', 'role' => 'cooling', 'minOnSeconds' => 0, 'minOffSeconds' => 0, 'hysteresis' => 0.5]],
-            'presetTemperatures' => [['preset' => 'party', 'heat' => 22.5, 'cool' => 23.0]],
+            'presetTemperatures' => self::presetTemperatures([['preset' => 'party', 'heat' => 22.5, 'cool' => 23.0]], $presets),
         ]);
         $this->call('updateNotificationSettings', 'PUT', '/api/notifications', [
             'targets' => [['service' => 'notify.mobile_app_pixel', 'enabled' => true], ['service' => 'notify.living_tv', 'enabled' => false]],
@@ -147,7 +152,7 @@ final class BackupApiTest extends ApiTestCase
         // A different configuration is in place when the backup is restored.
         $this->call('updateSettings', 'PUT', '/api/settings', [...$this->call('getSettings', 'GET', '/api/settings')->json(), 'season' => 'summer', 'trackedPersons' => []]);
         $this->call('deleteRoom', 'DELETE', '/api/rooms/'.$oldRooms[1]);
-        $this->createRoom('Garage', 'climate.garage');
+        $this->createRoom('Garage', 'climate.garage', ['presetTemperatures' => self::presetTemperatures([], [...self::SEEDED_PRESETS, 'party'])]);
 
         $this->call('restoreConfiguration', 'POST', '/api/backup/restore', $backup, self::asUser())->assertStatus(200);
 
@@ -181,6 +186,8 @@ final class BackupApiTest extends ApiTestCase
         $broken = self::with($broken, 'rooms.0.heatingScheduleRef', 'nope');
         $broken = self::with($broken, 'rooms.0.coolingScheduleRef', 'dup');
         $broken = self::with($broken, 'rooms.0.presetTemperatures', [['preset' => 'ghost', 'heat' => 20.0, 'cool' => null], ['preset' => 'comfort', 'heat' => 20.0, 'cool' => null], ['preset' => 'comfort', 'heat' => 21.0, 'cool' => null]]);
+        // Comfort is off in the bedroom: a temperature next to it is a contradiction.
+        $broken = self::with($broken, 'rooms.1.presetTemperatures.0.heat', 20.0);
         $broken = self::with($broken, 'rooms.1.devices', [
             ...$document->at('rooms.1.devices')->list(),
             $document->at('rooms.0.devices.0')->value(),
@@ -192,6 +199,7 @@ final class BackupApiTest extends ApiTestCase
             ->assertViolation('schedules[0].ref')->assertViolation('schedules[1].slots[0].preset')->assertViolation('schedules[2].ref')
             ->assertViolation('rooms[0].heatingScheduleRef')->assertViolation('rooms[0].coolingScheduleRef')
             ->assertViolation('rooms[0].presetTemperatures[0].preset')->assertViolation('rooms[0].presetTemperatures[2].preset')
+            ->assertViolation('rooms[1].presetTemperatures[0].heat')
             ->assertViolation('rooms[1].devices[2].entityId')->assertViolation('rooms[1].devices[3].entityId');
         self::assertSame($before, $this->call('listRooms', 'GET', '/api/rooms')->jsonList());
         self::assertSame([], $this->auditEntries('audit.configuration.restored'));
@@ -272,6 +280,25 @@ final class BackupApiTest extends ApiTestCase
         self::assertSame('summer', $restored['season']);
         self::assertFalse($restored['paused']);
         self::assertCount(1, $this->auditEntries('audit.engine.resumed'));
+    }
+
+    public function testABackupFromBeforeTheOffPresetsSwitchesOffThePresetsWithoutTemperature(): void
+    {
+        $this->createRoom();
+        $backup = $this->call('exportConfiguration', 'GET', '/api/backup')->json();
+        $rooms = (new Json($backup))->at('rooms')->rows();
+        // As exported before: only the presets with a temperature, and no off flag.
+        $rooms[0]['presetTemperatures'] = [['preset' => 'comfort', 'heat' => 21.0, 'cool' => null]];
+
+        $this->call('restoreConfiguration', 'POST', '/api/backup/restore', [...$backup, 'rooms' => $rooms])->assertStatus(200);
+
+        $restored = $this->call('listRooms', 'GET', '/api/rooms')->data()->at('0.presetTemperatures')->rows();
+        self::assertSame([
+            ['preset' => 'comfort', 'heat' => 21.0, 'cool' => null, 'heatOff' => false, 'coolOff' => true],
+            ['preset' => 'eco', 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => true],
+            ['preset' => 'night', 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => true],
+            ['preset' => 'away', 'heat' => null, 'cool' => null, 'heatOff' => true, 'coolOff' => true],
+        ], $restored);
     }
 
     public function testABackupWithoutTheHouseEmptyChoiceSwitchesEverythingOff(): void

@@ -161,7 +161,8 @@ export function computeStatus(
 
   const temps = room.presetTemperatures.find((p) => p.preset === sc.preset)
   let target: number | null = (mode === 'heat' ? temps?.heat : temps?.cool) ?? null
-  let decisionMode: RoomStatus['decision']['mode'] = mode
+  // A preset that is off switches the room off.
+  let decisionMode: RoomStatus['decision']['mode'] = target === null ? 'off' : mode
   let running = sc.running[mode]
   let reason: RoomStatus['decision']['reason'] = {
     code: 'reason.schedule',

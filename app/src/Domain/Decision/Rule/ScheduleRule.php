@@ -11,7 +11,8 @@ use App\Domain\Decision\RoomEvaluationContext;
 use App\Domain\Decision\RoomRuleInterface;
 
 /**
- * Terminal rule: applies the preset of the schedule slot currently in force.
+ * Terminal rule: applies the preset of the schedule slot currently in force. A preset the room is off for
+ * switches it off.
  */
 final readonly class ScheduleRule implements RoomRuleInterface
 {
@@ -37,6 +38,10 @@ final readonly class ScheduleRule implements RoomRuleInterface
             'preset' => (string) $preset,
             'until' => $following->start->format(\DATE_ATOM),
         ]);
+
+        if (null === $target) {
+            return Decision::off($reason);
+        }
 
         return HvacMode::Heat === $mode ? Decision::heat($target, $reason) : Decision::cool($target, $reason);
     }
