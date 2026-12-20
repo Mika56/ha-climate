@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Engine;
 
 use App\Application\Api\Audit\AuditMessageRenderer;
+use App\Application\Api\HaTimeZone;
 use App\Application\Engine\Audit\AuditLogger;
 use App\Application\Engine\Evaluation\EvaluationTrigger;
 use App\Domain\Climate\HvacMode;
@@ -133,6 +134,7 @@ final class AuditLoggerTest extends EngineTestCase
     public function testAnAutomaticActionIsRenderedWithItsReasonAndTrigger(string $key, array $params, string $french, string $english): void
     {
         $entry = new AuditEntry(new \DateTimeImmutable('2026-10-26T07:00:00Z'), ActorType::Automation, 'decision', $key, $params);
+        $this->service(HaTimeZone::class)->remember('Europe/Paris');
         $renderer = $this->service(AuditMessageRenderer::class);
 
         self::assertSame($french, $renderer->render($entry, 'fr'));

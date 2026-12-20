@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Engine;
 
 use App\Application\Api\Audit\AuditMessageRenderer;
+use App\Application\Api\HaTimeZone;
 use App\Application\Engine\Alert\AlertPauseSubscriber;
 use App\Application\Engine\Alert\AlertService;
 use App\Application\Engine\Alert\DeviceResponseWatcher;
@@ -88,6 +89,7 @@ final class PausedScenarioTest extends NotificationTestCase
         self::assertSame('schedule', $simulated[0]->getParams()['reason']);
         self::assertSame('decision', $simulated[0]->getCategory());
 
+        $this->service(HaTimeZone::class)->remember('Europe/Paris');
         $message = $this->service(AuditMessageRenderer::class)->render($simulated[0], 'fr');
         self::assertSame("En pause\u{00A0}: HA Climate aurait réglé le chauffage sur 17\u{00A0}°C. Rien n’a été envoyé. Raison\u{00A0}: planning Night jusqu’à 27/10/2026 06:30. Déclencheur\u{00A0}: changement de créneau du planning.", $message);
 
