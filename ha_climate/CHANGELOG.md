@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1
+
+- **Fix**: the add-on no longer fails to start after upgrading to 0.5.0. The migration that switches off the presets
+  without a temperature stopped with "FOREIGN KEY constraint failed", because it stored the room and preset ids in
+  a format that did not match the existing ones. A database that hit the error was left unchanged and is migrated on
+  the next start.
+
 ## 0.5.0
 
 - **A preset can be off in a room**: in the room editor, each preset has an **Off** box next to its heating and
