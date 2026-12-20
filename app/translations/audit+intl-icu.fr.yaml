@@ -19,21 +19,7 @@ audit:
             off {{season, select, summer {coupé la climatisation} other {coupé le chauffage}}}
             heat {réglé le chauffage sur {target, number} °C}
             cool {réglé la climatisation sur {target, number} °C}
-            other {changé de mode ({mode})}}
-            ({reason, select,
-            schedule {planning {preset}}
-            preheat {préchauffage pour {preset} à {at}}
-            no_device {aucun appareil pour ce mode}
-            no_schedule {aucun planning}
-            no_rule {aucune règle ne s’applique}
-            vacation {vacances jusqu’au {returnAt}}
-            house_empty {personne à la maison}
-            opening_open {fenêtre ouverte}
-            boost {boost jusqu’à {until}}
-            manual_override {réglage manuel jusqu’à {until}}
-            room_vacant {pièce inoccupée}
-            season_off {saison coupée}
-            other {{reason}}}). Rien n’a été envoyé.
+            other {changé de mode ({mode})}}. Rien n’a été envoyé.
     command:
         sent: >-
             {mode, select,
@@ -43,6 +29,45 @@ audit:
             other {{device} réglé en {mode}}}
         failed: 'La commande {service} sur {device} a échoué : {error}'
         deferred: 'Commande vers {device} reportée jusqu’à {until}.'
+    explanation:
+        reason: >-
+            Raison : {reason, select,
+            schedule {planning {preset} jusqu’à {until}}
+            preheat {préchauffage pour atteindre {preset} à {at}}
+            no_device {aucun appareil pour ce mode dans la pièce}
+            no_schedule {aucun planning pour la saison en cours}
+            no_rule {aucune règle ne s’applique}
+            vacation {vacances jusqu’au {returnAt}}
+            house_empty {personne à la maison depuis {since}}
+            opening_open {fenêtre ou porte ouverte depuis {since}}
+            boost {boost jusqu’à {until}}
+            manual_override {réglage manuel conservé jusqu’à {until}}
+            room_vacant {pièce inoccupée depuis {since}, préréglage {preset}}
+            season_off {saison coupée}
+            anti_cycling_min_off {anti-cyclage, durée d’arrêt minimale pas encore écoulée}
+            anti_cycling_min_on {anti-cyclage, durée de marche minimale pas encore écoulée}
+            other {{reason}}}.
+        trigger: >-
+            Déclencheur : {trigger, select,
+            startup {démarrage de HA Climate}
+            reload {configuration modifiée}
+            reconnect {reconnexion à Home Assistant}
+            boost {boost demandé}
+            override_cancelled {dérogation annulée}
+            alert {alerte ouverte ou levée}
+            schedule {changement de créneau du planning}
+            rule_deadline {fin d’un délai d’attente}
+            command_deferred {fin du report d’une commande}
+            timer {minuteur}
+            presence {{trigger_state, select, on {présence détectée} other {plus de présence}} ({trigger_entity})}
+            opening {{trigger_state, select, open {ouverture de {trigger_entity}} closed {fermeture de {trigger_entity}} other {{trigger_entity} passé à « {trigger_state} »}}}
+            person {{trigger_state, select, home {retour de {trigger_entity} à la maison} not_home {départ de {trigger_entity}} other {{trigger_entity} passé à « {trigger_state} »}}}
+            temperature {température relevée à {trigger_value, number} °C ({trigger_entity})}
+            device {changement d’état de {trigger_entity} (« {trigger_state} »)}
+            weather {météo mise à jour ({trigger_entity})}
+            anchor {heure de référence {trigger_entity} modifiée}
+            entity {{trigger_entity} passé à « {trigger_state} »}
+            other {{trigger}}}.
     manual_change:
         detected: 'Changement manuel sur {device} : {oldMode} {oldTemperature} → {newMode} {newTemperature}'
     evaluation:

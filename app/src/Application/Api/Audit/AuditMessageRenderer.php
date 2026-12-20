@@ -15,6 +15,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * its parameters feed it. Parameters that are instants (ISO 8601) are shown in local time: `H:i` for today, the
  * date and time otherwise. A key nobody translated is shown as is; a parameter the message needs and the entry lacks leaves its
  * placeholder.
+ *
+ * An automatic action carries its explanation in its parameters: the reason (`reason` and its own parameters
+ * prefixed with `reason_`) and the trigger (`trigger`, `trigger_*`). They are worded by `audit.explanation.reason`
+ * and `audit.explanation.trigger` and appended to the message as sentences of their own.
  */
 final readonly class AuditMessageRenderer
 {
@@ -36,7 +40,48 @@ final readonly class AuditMessageRenderer
             return $key;
         }
 
-        return $this->translator->trans($key, $this->parameters($entry->getParams(), $locale), 'audit', $locale);
+        $params = $entry->getParams();
+        $message = $this->translator->trans($key, $this->parameters($params, $locale), 'audit', $locale);
+        $explanation = $this->explanation($params, $locale);
+
+        return [] === $explanation ? $message : self::sentence($message).' '.implode(' ', $explanation);
+    }
+
+    /**
+     * The sentences that explain the entry: its reason, then its trigger.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return list<string>
+     */
+    private function explanation(array $params, string $locale): array
+    {
+        $sentences = [];
+        if (\is_string($params['reason'] ?? null)) {
+            // Older entries kept the reason code with its prefix; its parameters were not prefixed.
+            $reason = ['reason' => preg_replace('/^reason\./', '', $params['reason']) ?? $params['reason']];
+            foreach ($params as $name => $value) {
+                if (str_starts_with($name, 'reason_')) {
+                    $reason[substr($name, \strlen('reason_'))] = $value;
+                }
+            }
+            $sentences[] = $this->translator->trans('audit.explanation.reason', $this->parameters([...$params, ...$reason], $locale), 'audit', $locale);
+        }
+        if (\is_string($params['trigger'] ?? null)) {
+            $sentences[] = $this->translator->trans('audit.explanation.trigger', $this->parameters($params, $locale), 'audit', $locale);
+        }
+
+        return $sentences;
+    }
+
+    /**
+     * The message as a sentence, so that the explanation can follow it.
+     */
+    private static function sentence(string $message): string
+    {
+        $message = rtrim($message);
+
+        return '' === $message || \in_array(mb_substr($message, -1), ['.', '!', '?', '…'], true) ? $message : $message.'.';
     }
 
     /**

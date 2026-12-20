@@ -61,6 +61,12 @@ temperature sensor or device becomes unavailable, the room is removed from contr
 (including a Home Assistant persistent notification). Presence signals are not part of this: an unavailable
 signal is simply ignored.
 
+Every automatic action recorded in the **History** (decision change, command sent, failed or postponed) says why
+it happened and what triggered it: the **reason** (the rule above that won, e.g. "Comfort schedule until 22:30",
+"room empty since 07:30") and the **trigger** of the evaluation (schedule slot change, presence detected or gone,
+window opened or closed, a person leaving or coming home, a new temperature reading, the end of a waiting delay,
+a configuration change, a restart...).
+
 ## Presence signals
 
 A room can have up to 20 **presence signals**: entities that tell that somebody is in the room. The room is
@@ -97,8 +103,9 @@ While it is paused, **HA Climate controls nothing**, so you can use your heaters
 
 HA Climate keeps **observing and deciding** with the current season: rules, timers and alerts keep working (alerts
 are displayed but not notified), and the **History** keeps recording every decision change as what HA Climate
-*would* have done, clearly marked as not applied ("Paused: HA Climate would have turned the heating off (nobody
-home). Nothing was sent."). Pausing and resuming are themselves recorded, with the Home Assistant user.
+*would* have done, clearly marked as not applied ("Paused: HA Climate would have turned the heating off. Nothing
+was sent. Reason: nobody home since 07:30. Trigger: Alice left."). Pausing and resuming are themselves recorded,
+with the Home Assistant user.
 
 - **Pausing** dismisses the Home Assistant persistent notifications HA Climate created (the alerts stay visible in
   the interface). Boosts and manual overrides that were running keep their timers, but are ignored while paused.

@@ -57,7 +57,8 @@ final class AntiCyclingScenarioTest extends EngineTestCase
         self::assertCount(1, $deferred);
         self::assertSame(self::DEVICE, $deferred[0]->getParams()['device']);
         self::assertSame('2026-10-26T07:10:00+00:00', $deferred[0]->getParams()['until']);
-        self::assertSame(AntiCyclingGuard::REASON_MIN_OFF, $deferred[0]->getParams()['reason']);
+        self::assertSame('anti_cycling_min_off', $deferred[0]->getParams()['reason']);
+        self::assertSame('test', $deferred[0]->getParams()['trigger']);
         $timer = $this->service(TimerRepository::class)->findOneByKey('command.deferred.'.self::DEVICE);
         self::assertSame('2026-10-26 07:10:00', $timer?->getDueAt()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'));
 

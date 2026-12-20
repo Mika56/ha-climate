@@ -24,8 +24,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Decides what each room should do right now and makes it happen.
  *
- * For every room: gather the facts, resolve the decision through the rule chain, record it if it changed,
- * send the commands the devices need, publish the status, and arm a timer at the next schedule boundary so
+ * For every room: gather the facts, resolve the decision through the rule chain, record it if it changed
+ * (with its reason and its trigger), send the commands the devices need, publish the status, and arm a timer at the next schedule boundary so
  * the next slot is applied on time without polling. Evaluations are serialized: two events arriving close
  * together never interleave their commands.
  */
@@ -104,8 +104,9 @@ final class RoomEvaluator
             $snapshot->configuration->policy,
         ));
 
-        $this->audit->logDecisionChange($room->id, $decision, $cause, $snapshot->configuration->paused ? $season : null);
-        $this->executor->execute($room, $decision, $snapshot);
+        $trigger = EvaluationTrigger::describe($cause, $room, $snapshot);
+        $this->audit->logDecisionChange($room->id, $decision, $trigger, $snapshot->configuration->paused ? $season : null);
+        $this->executor->execute($room, $decision, $snapshot, $trigger);
         $this->publisher->publish($this->statusFactory->create($room, $decision, $facts, $snapshot, $this->alerts->forRoom($room->id, $snapshot->now->getTimezone())));
         $this->armNextBoundary($room, $schedule, $decision, $snapshot);
     }

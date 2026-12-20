@@ -55,7 +55,14 @@ final class RoomEvaluatorTest extends EngineTestCase
 
         $changes = $this->auditEntries('audit.decision.changed');
         self::assertCount(1, $changes);
-        self::assertSame(['mode' => 'heat', 'target' => 17.0], $changes[0]->getParams());
+        self::assertSame([
+            'mode' => 'heat',
+            'target' => 17.0,
+            'reason' => 'schedule',
+            'reason_preset' => 'Night',
+            'reason_until' => '2026-10-27T06:30:00+01:00',
+            'trigger' => 'schedule',
+        ], $changes[0]->getParams());
         self::assertSame('schedule', $changes[0]->getPayload()['cause']);
         self::assertSame('Living room', $changes[0]->getRoomName());
     }

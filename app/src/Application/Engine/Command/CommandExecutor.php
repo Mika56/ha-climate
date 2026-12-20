@@ -6,6 +6,7 @@ namespace App\Application\Engine\Command;
 
 use App\Application\Engine\Audit\AuditLogger;
 use App\Application\Engine\EngineSnapshot;
+use App\Application\Engine\Evaluation\EvaluationTrigger;
 use App\Application\Engine\Timer\TimerScheduler;
 use App\Application\Port\HomeAssistant\HomeAssistantException;
 use App\Application\Port\HomeAssistant\HomeAssistantGatewayInterface;
@@ -24,7 +25,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * For each device: plan (nothing if it is already in the wanted state), ask the guards, and either send
  * the command or postpone it with a timer. Every command is logged with the context id Home Assistant
  * returned, so that the device's resulting state change is recognised as ours, and announced with a
- * {@see DeviceCommandSent} event.
+ * {@see DeviceCommandSent} event. Each command sent, failed or postponed is audited with its explanation: the reason
+ * of the decision (of the guard for a postponement) and the trigger of the evaluation.
  *
  * While HA Climate is paused nothing is planned, deferred or sent: the user drives the devices, and the
  * postponements armed before the pause are dropped.
@@ -51,7 +53,7 @@ final class CommandExecutor
     ) {
     }
 
-    public function execute(RoomConfiguration $room, Decision $decision, EngineSnapshot $snapshot): void
+    public function execute(RoomConfiguration $room, Decision $decision, EngineSnapshot $snapshot, EvaluationTrigger $trigger): void
     {
         if ($snapshot->configuration->paused) {
             foreach ($room->devices as $device) {
@@ -78,13 +80,13 @@ final class CommandExecutor
 
             $verdict = $this->verdict($command, $snapshot);
             if ($verdict->isDeferred()) {
-                $this->defer($command, $verdict);
+                $this->defer($command, $verdict, $trigger);
 
                 continue;
             }
 
             $this->clearDeferral((string) $device->entityId);
-            $this->send($command);
+            $this->send($command, $this->audit->explanation($decision->reason, $trigger));
         }
     }
 
@@ -101,7 +103,7 @@ final class CommandExecutor
         return $latest;
     }
 
-    private function defer(PlannedCommand $command, GuardVerdict $verdict): void
+    private function defer(PlannedCommand $command, GuardVerdict $verdict, EvaluationTrigger $trigger): void
     {
         $until = $verdict->deferredUntil;
         $reason = $verdict->reason;
@@ -121,7 +123,7 @@ final class CommandExecutor
         $this->audit->log(ActorType::Automation, 'command', 'audit.command.deferred', [
             'device' => $device,
             'until' => $marker,
-            'reason' => $reason->code,
+            ...$this->audit->explanation($reason, $trigger),
         ], $command->roomId, [
             'service' => 'climate.'.$command->service(),
             'data' => $command->serviceData(),
@@ -137,7 +139,10 @@ final class CommandExecutor
         }
     }
 
-    private function send(PlannedCommand $command): void
+    /**
+     * @param array<string, scalar|null> $explanation why the command is sent ({@see AuditLogger::explanation()})
+     */
+    private function send(PlannedCommand $command, array $explanation): void
     {
         $device = (string) $command->device->entityId;
         $service = $command->service();
@@ -156,6 +161,7 @@ final class CommandExecutor
                 'device' => $device,
                 'service' => 'climate.'.$service,
                 'error' => $e->getMessage(),
+                ...$explanation,
             ], $command->roomId, ['data' => $data]);
 
             return;
@@ -176,6 +182,7 @@ final class CommandExecutor
             'service' => 'climate.'.$service,
             'mode' => $command->mode->value,
             'target' => $command->temperature?->toFloat(),
+            ...$explanation,
         ], $command->roomId, ['data' => $data, 'contextId' => $result->context->id]);
         $this->dispatcher->dispatch(new DeviceCommandSent(
             $command->roomId,
