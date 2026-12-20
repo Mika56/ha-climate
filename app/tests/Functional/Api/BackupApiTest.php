@@ -152,7 +152,7 @@ final class BackupApiTest extends ApiTestCase
         // A different configuration is in place when the backup is restored.
         $this->call('updateSettings', 'PUT', '/api/settings', [...$this->call('getSettings', 'GET', '/api/settings')->json(), 'season' => 'summer', 'trackedPersons' => []]);
         $this->call('deleteRoom', 'DELETE', '/api/rooms/'.$oldRooms[1]);
-        $this->createRoom('Garage', 'climate.garage');
+        $this->createRoom('Garage', 'climate.garage', ['presetTemperatures' => self::presetTemperatures([], [...self::SEEDED_PRESETS, 'party'])]);
 
         $this->call('restoreConfiguration', 'POST', '/api/backup/restore', $backup, self::asUser())->assertStatus(200);
 
