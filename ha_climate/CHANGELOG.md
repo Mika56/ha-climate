@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
 - **A preset can be off in a room**: in the room editor, each preset has an **Off** box next to its heating and
   cooling temperature. A preset that is off switches the room off while it applies (schedule slot, vacancy,
@@ -10,6 +10,10 @@
   which silently disappeared from the overview and was no longer driven.
 - **Migration**: every preset that had no temperature in a mode the room's devices can run in becomes **Off**.
   A preset created later starts **Off** in every room, and so do the missing ones of a restored backup.
+- **History**: every automatic action (decision change, command sent, failed or postponed) now says why it happened
+  and what triggered it, e.g. "Heating set to 17 °C. Reason: Night schedule until 22:30. Trigger: schedule slot
+  change." Triggers include presence detected or gone, a window opened or closed, a person leaving or coming home,
+  a temperature reading, the end of a waiting delay, a configuration change and a restart.
 
 ## 0.4.0
 
