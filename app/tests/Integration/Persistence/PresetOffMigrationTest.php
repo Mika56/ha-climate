@@ -144,7 +144,7 @@ final class PresetOffMigrationTest extends TestCase
 
     /**
      * @param array<string, string|int|float> $values the ids (`id` and `*_id`) are hexadecimal, stored as the ORM's
-     *                                              uuid type stores them: raw bytes bound as a string (TEXT in SQLite)
+     *                                                uuid type stores them: raw bytes bound as a string (TEXT in SQLite)
      */
     private function insert(string $table, array $values): void
     {
