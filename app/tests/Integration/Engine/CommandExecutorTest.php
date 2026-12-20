@@ -9,6 +9,7 @@ use App\Application\Engine\Command\CommandExecutor;
 use App\Application\Engine\Command\CommandPlanner;
 use App\Application\Engine\Command\OwnCommandRegistry;
 use App\Application\Engine\EngineSnapshotFactory;
+use App\Application\Engine\Evaluation\EvaluationTrigger;
 use App\Application\Engine\State\StateStore;
 use App\Application\Engine\Timer\TimerScheduler;
 use App\Application\Port\HomeAssistant\CommandFailedException;
@@ -100,7 +101,16 @@ final class CommandExecutorTest extends EngineTestCase
         self::assertFalse($this->service(OwnCommandRegistry::class)->isOwn('someone-else'));
         $sent = $this->auditEntries('audit.command.sent');
         self::assertCount(1, $sent);
-        self::assertSame(['device' => self::DEVICE, 'service' => 'climate.set_temperature', 'mode' => 'heat', 'target' => 21.0], $sent[0]->getParams());
+        self::assertSame([
+            'device' => self::DEVICE,
+            'service' => 'climate.set_temperature',
+            'mode' => 'heat',
+            'target' => 21.0,
+            'reason' => 'schedule',
+            'reason_preset' => 'Comfort',
+            'reason_until' => '2026-10-26T22:30:00+01:00',
+            'trigger' => 'startup',
+        ], $sent[0]->getParams(), 'A command says why it was sent: the reason of the decision and what triggered the evaluation.');
     }
 
     public function testACommandOnItsWayIsNotRepeatedUntilItHadTimeToTakeEffect(): void
@@ -162,7 +172,9 @@ final class CommandExecutorTest extends EngineTestCase
         self::assertSame($room->getId()->toRfc4122(), $timer->getRoomId()?->toRfc4122());
         $deferred = $this->auditEntries('audit.command.deferred');
         self::assertCount(1, $deferred);
-        self::assertSame('reason.test_guard', $deferred[0]->getParams()['reason']);
+        self::assertSame('test_guard', $deferred[0]->getParams()['reason']);
+        self::assertSame('07:10', $deferred[0]->getParams()['reason_until']);
+        self::assertSame('startup', $deferred[0]->getParams()['trigger']);
         self::assertSame(['code' => 'reason.test_guard', 'params' => ['until' => '07:10']], $deferred[0]->getPayload()['reason']);
 
         // Another evaluation while still deferred: same postponement, audited once.
@@ -223,7 +235,7 @@ final class CommandExecutorTest extends EngineTestCase
         $snapshot = $this->service(EngineSnapshotFactory::class)->create();
         $configuration = $snapshot->configuration->room(new RoomId($room->getId()->toRfc4122())) ?? throw new \LogicException('Room not loaded.');
 
-        $executor->execute($configuration, Decision::off(new Reason('reason.no_rule')), $snapshot);
+        $executor->execute($configuration, Decision::off(new Reason('reason.no_rule')), $snapshot, EvaluationTrigger::of('startup'));
 
         self::assertSame([], $this->homeAssistant()->serviceCalls());
         $timer = $this->service(TimerRepository::class)->findOneByKey('command.deferred.'.self::DEVICE);

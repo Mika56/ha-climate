@@ -19,21 +19,7 @@ audit:
             off {{season, select, summer {turned the cooling off} other {turned the heating off}}}
             heat {set the heating to {target, number} °C}
             cool {set the cooling to {target, number} °C}
-            other {changed to {mode}}}
-            ({reason, select,
-            schedule {{preset} schedule}
-            preheat {preheating for {preset} at {at}}
-            no_device {no device for this mode}
-            no_schedule {no schedule}
-            no_rule {no rule applies}
-            vacation {vacation until {returnAt}}
-            house_empty {nobody home}
-            opening_open {window open}
-            boost {boost until {until}}
-            manual_override {manual setting until {until}}
-            room_vacant {room empty}
-            season_off {season off}
-            other {{reason}}}). Nothing was sent.
+            other {changed to {mode}}}. Nothing was sent.
     command:
         sent: >-
             {mode, select,
@@ -43,6 +29,45 @@ audit:
             other {{device} set to {mode}}}
         failed: 'Command {service} on {device} failed: {error}'
         deferred: 'Command to {device} postponed until {until}.'
+    explanation:
+        reason: >-
+            Reason: {reason, select,
+            schedule {{preset} schedule until {until}}
+            preheat {preheating to reach {preset} at {at}}
+            no_device {no device for this mode in the room}
+            no_schedule {no schedule for the current season}
+            no_rule {no rule applies}
+            vacation {vacation until {returnAt}}
+            house_empty {nobody home since {since}}
+            opening_open {window or door open since {since}}
+            boost {boost until {until}}
+            manual_override {manual setting kept until {until}}
+            room_vacant {room empty since {since}, {preset} preset}
+            season_off {season off}
+            anti_cycling_min_off {anti-cycling, minimum off time not reached yet}
+            anti_cycling_min_on {anti-cycling, minimum run time not reached yet}
+            other {{reason}}}.
+        trigger: >-
+            Trigger: {trigger, select,
+            startup {HA Climate started}
+            reload {configuration changed}
+            reconnect {reconnected to Home Assistant}
+            boost {boost requested}
+            override_cancelled {override cancelled}
+            alert {alert opened or resolved}
+            schedule {schedule slot change}
+            rule_deadline {end of a waiting delay}
+            command_deferred {end of a command postponement}
+            timer {timer}
+            presence {{trigger_state, select, on {presence detected} other {no more presence}} ({trigger_entity})}
+            opening {{trigger_state, select, open {{trigger_entity} opened} closed {{trigger_entity} closed} other {{trigger_entity} changed to “{trigger_state}”}}}
+            person {{trigger_state, select, home {{trigger_entity} came home} not_home {{trigger_entity} left} other {{trigger_entity} changed to “{trigger_state}”}}}
+            temperature {temperature measured at {trigger_value, number} °C ({trigger_entity})}
+            device {{trigger_entity} changed state (“{trigger_state}”)}
+            weather {weather updated ({trigger_entity})}
+            anchor {reference time {trigger_entity} changed}
+            entity {{trigger_entity} changed to “{trigger_state}”}
+            other {{trigger}}}.
     manual_change:
         detected: 'Manual change on {device}: {oldMode} {oldTemperature} → {newMode} {newTemperature}'
     evaluation:

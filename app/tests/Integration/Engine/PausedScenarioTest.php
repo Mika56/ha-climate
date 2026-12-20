@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Engine;
 
+use App\Application\Api\Audit\AuditMessageRenderer;
 use App\Application\Engine\Alert\AlertPauseSubscriber;
 use App\Application\Engine\Alert\AlertService;
 use App\Application\Engine\Alert\DeviceResponseWatcher;
@@ -30,7 +31,6 @@ use App\Infrastructure\Persistence\Repository\RoomOverrideRepository;
 use App\Infrastructure\Persistence\Repository\TimerRepository;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * While HA Climate is paused it observes and decides, audits what it would have done, and sends nothing: no
@@ -80,16 +80,16 @@ final class PausedScenarioTest extends NotificationTestCase
         self::assertSame([], $this->auditEntries('audit.decision.changed'));
         $simulated = $this->auditEntries('audit.decision.simulated');
         self::assertCount(1, $simulated);
-        self::assertSame('Night', $simulated[0]->getParams()['preset']);
+        self::assertSame('Night', $simulated[0]->getParams()['reason_preset']);
+        self::assertSame('schedule', $simulated[0]->getParams()['trigger']);
         self::assertSame('heat', $simulated[0]->getParams()['mode']);
         self::assertSame(17.0, $simulated[0]->getParams()['target']);
         self::assertSame('winter', $simulated[0]->getParams()['season']);
         self::assertSame('schedule', $simulated[0]->getParams()['reason']);
         self::assertSame('decision', $simulated[0]->getCategory());
 
-        $translator = $this->service(TranslatorInterface::class);
-        $message = $translator->trans('audit.decision.simulated', $simulated[0]->getParams(), 'audit', 'fr');
-        self::assertSame("En pause\u{00A0}: HA Climate aurait réglé le chauffage sur 17\u{00A0}°C (planning Night). Rien n’a été envoyé.", $message);
+        $message = $this->service(AuditMessageRenderer::class)->render($simulated[0], 'fr');
+        self::assertSame("En pause\u{00A0}: HA Climate aurait réglé le chauffage sur 17\u{00A0}°C. Rien n’a été envoyé. Raison\u{00A0}: planning Night jusqu’à 27/10/2026 06:30. Déclencheur\u{00A0}: changement de créneau du planning.", $message);
 
         $statuses = $this->service(LiveStatusPublisher::class)->snapshot();
         self::assertCount(1, $statuses);

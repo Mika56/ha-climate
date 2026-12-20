@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Application\Engine\Audit;
 
+use App\Application\Engine\Evaluation\EvaluationTrigger;
 use App\Domain\Climate\Season;
 use App\Domain\Decision\Decision;
+use App\Domain\Decision\Reason;
 use App\Domain\Room\RoomId;
 use App\Infrastructure\Persistence\Entity\AuditEntry;
 use App\Infrastructure\Persistence\Enum\ActorType;
@@ -19,7 +21,9 @@ use Symfony\Component\Uid\Uuid;
  * Writes the audit trail. Message keys are translation keys of the `audit` domain; `params` feed the
  * translation and `payload` keeps the technical details for the UI.
  *
- * Automatic decisions are only recorded when they change, so the trail stays readable.
+ * Automatic decisions are only recorded when they change, so the trail stays readable. Every automatic action is
+ * explained: its parameters carry the reason (`reason` plus its own parameters prefixed with `reason_`) and the
+ * trigger (`trigger`, `trigger_entity`, `trigger_state`, `trigger_value`), worded by `audit.explanation.*`.
  */
 final class AuditLogger
 {
@@ -64,13 +68,14 @@ final class AuditLogger
     }
 
     /**
-     * Records the decision if it differs from the previous one of the room. The very first decision seen
-     * for a room (after a start) is remembered but not recorded: nothing changed from the user's viewpoint.
+     * Records the decision if it differs from the previous one of the room, with why it was taken and what made
+     * the engine evaluate the room. The very first decision seen for a room (after a start) is remembered but not
+     * recorded: nothing changed from the user's viewpoint.
      *
      * While HA Climate is paused ($pausedIn is the season it would be driving) the change is recorded as what it
      * would have done, flagged as not applied (`audit.decision.simulated`).
      */
-    public function logDecisionChange(RoomId $room, Decision $decision, string $cause, ?Season $pausedIn = null): void
+    public function logDecisionChange(RoomId $room, Decision $decision, EvaluationTrigger $trigger, ?Season $pausedIn = null): void
     {
         $previous = $this->lastDecisions[(string) $room] ?? null;
         $this->lastDecisions[(string) $room] = $decision;
@@ -85,11 +90,12 @@ final class AuditLogger
             $params['target'] = $decision->target->toFloat();
         }
         if (null !== $pausedIn) {
-            $params = $this->simulatedParams($decision, $params, $pausedIn);
+            $params['season'] = $pausedIn->value;
         }
+        $params = [...$params, ...$this->explanation($decision->reason, $trigger)];
 
         $this->log(ActorType::Automation, 'decision', null === $pausedIn ? 'audit.decision.changed' : 'audit.decision.simulated', $params, $room, [
-            'cause' => $cause,
+            'cause' => $trigger->cause,
             'simulated' => null !== $pausedIn,
             'reason' => ['code' => $decision->reason->code, 'params' => $decision->reason->params],
             'previous' => [
@@ -98,6 +104,25 @@ final class AuditLogger
                 'reason' => ['code' => $previous->reason->code, 'params' => $previous->reason->params],
             ],
         ]);
+    }
+
+    /**
+     * The parameters that explain an automatic action: the reason (its code without the `reason.` prefix, its
+     * own parameters prefixed with `reason_`, a preset shown by its label) and, when known, the trigger.
+     *
+     * @return array<string, scalar|null>
+     */
+    public function explanation(Reason $reason, ?EvaluationTrigger $trigger = null): array
+    {
+        $params = ['reason' => preg_replace('/^reason\./', '', $reason->code) ?? $reason->code];
+        foreach ($reason->params as $name => $value) {
+            if ('preset' === $name && \is_string($value)) {
+                $value = $this->presets->findOneByKey($value)?->getLabel() ?? $value;
+            }
+            $params['reason_'.$name] = $value;
+        }
+
+        return null === $trigger ? $params : [...$params, ...$trigger->params()];
     }
 
     /**
@@ -119,25 +144,6 @@ final class AuditLogger
     public function forget(RoomId $room): void
     {
         unset($this->lastDecisions[(string) $room], $this->lastFailures[(string) $room]);
-    }
-
-    /**
-     * The values the "paused" wording needs: what would be applied (mode, target, season) and why (the reason
-     * code with its own parameters, the preset shown by its label).
-     *
-     * @param array<string, scalar|null> $params
-     *
-     * @return array<string, scalar|null>
-     */
-    private function simulatedParams(Decision $decision, array $params, Season $season): array
-    {
-        $reason = $decision->reason->params;
-        $preset = $reason['preset'] ?? null;
-        if (\is_string($preset)) {
-            $reason['preset'] = $this->presets->findOneByKey($preset)?->getLabel() ?? $preset;
-        }
-
-        return [...$reason, ...$params, 'season' => $season->value, 'reason' => preg_replace('/^reason\./', '', $decision->reason->code) ?? $decision->reason->code];
     }
 
     private static function isSame(Decision $a, Decision $b): bool

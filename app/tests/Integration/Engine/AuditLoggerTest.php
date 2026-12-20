@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Engine;
 
+use App\Application\Api\Audit\AuditMessageRenderer;
 use App\Application\Engine\Audit\AuditLogger;
+use App\Application\Engine\Evaluation\EvaluationTrigger;
 use App\Domain\Climate\HvacMode;
 use App\Domain\Climate\Season;
 use App\Domain\Decision\Decision;
 use App\Domain\Decision\Reason;
 use App\Domain\Room\RoomId;
+use App\Infrastructure\Persistence\Entity\AuditEntry;
 use App\Infrastructure\Persistence\Enum\ActorType;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -17,6 +20,7 @@ use PHPUnit\Framework\Attributes\UsesNamespace;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[CoversClass(AuditLogger::class)]
+#[CoversClass(AuditMessageRenderer::class)]
 #[UsesNamespace('App\Application')]
 #[UsesNamespace('App\Domain')]
 #[UsesNamespace('App\Infrastructure')]
@@ -45,15 +49,15 @@ final class AuditLoggerTest extends EngineTestCase
         $room = new RoomId($this->createRoom()->getId()->toRfc4122());
         $comfort = Decision::heat(new \App\Domain\Climate\Temperature(21.0), new Reason('reason.schedule', ['preset' => 'comfort', 'until' => '22:30']));
 
-        $this->audit()->logDecisionChange($room, $comfort, 'startup');
-        $this->audit()->logDecisionChange($room, $comfort, 'state:sensor.x');
+        $this->audit()->logDecisionChange($room, $comfort, EvaluationTrigger::of('startup'));
+        $this->audit()->logDecisionChange($room, $comfort, EvaluationTrigger::of('state:sensor.x'));
         self::assertSame([], $this->auditEntries('audit.decision.changed'), 'The first decision of a room is not news.');
 
         $night = Decision::heat(new \App\Domain\Climate\Temperature(17.0), new Reason('reason.schedule', ['preset' => 'night', 'until' => '06:30']));
-        $this->audit()->logDecisionChange($room, $night, 'schedule');
-        $this->audit()->logDecisionChange($room, $night, 'schedule');
+        $this->audit()->logDecisionChange($room, $night, EvaluationTrigger::of('schedule'));
+        $this->audit()->logDecisionChange($room, $night, EvaluationTrigger::of('schedule'));
         $off = Decision::off(new Reason('reason.no_rule'));
-        $this->audit()->logDecisionChange($room, $off, 'reload');
+        $this->audit()->logDecisionChange($room, $off, EvaluationTrigger::of('reload'));
 
         $entries = $this->auditEntries('audit.decision.changed');
         self::assertCount(2, $entries);
@@ -61,10 +65,10 @@ final class AuditLoggerTest extends EngineTestCase
         foreach ($entries as $entry) {
             $byMode[self::auditString($entry, 'mode')] = $entry;
         }
-        self::assertSame(['mode' => 'heat', 'target' => 17.0], $byMode['heat']->getParams());
+        self::assertSame(['mode' => 'heat', 'target' => 17.0, 'reason' => 'schedule', 'reason_preset' => 'Night', 'reason_until' => '06:30', 'trigger' => 'schedule'], $byMode['heat']->getParams());
         self::assertSame('schedule', $byMode['heat']->getPayload()['cause']);
         self::assertSame(['mode' => 'heat', 'target' => 21.0, 'reason' => ['code' => 'reason.schedule', 'params' => ['preset' => 'comfort', 'until' => '22:30']]], $byMode['heat']->getPayload()['previous']);
-        self::assertSame(['mode' => HvacMode::Off->value], $byMode['off']->getParams());
+        self::assertSame(['mode' => HvacMode::Off->value, 'reason' => 'no_rule', 'trigger' => 'reload'], $byMode['off']->getParams());
         self::assertSame(['code' => 'reason.no_rule', 'params' => []], $byMode['off']->getPayload()['reason']);
     }
 
@@ -72,17 +76,36 @@ final class AuditLoggerTest extends EngineTestCase
     {
         $room = new RoomId($this->createRoom()->getId()->toRfc4122());
         $comfort = Decision::heat(new \App\Domain\Climate\Temperature(21.0), new Reason('reason.schedule', ['preset' => 'comfort', 'until' => '2026-10-26T22:30:00+01:00']));
-        $this->audit()->logDecisionChange($room, $comfort, 'startup', Season::Winter);
+        $this->audit()->logDecisionChange($room, $comfort, EvaluationTrigger::of('startup'), Season::Winter);
 
         $eco = Decision::heat(new \App\Domain\Climate\Temperature(18.0), new Reason('reason.room_vacant', ['preset' => 'eco', 'since' => '2026-10-26T06:00:00+01:00']));
-        $this->audit()->logDecisionChange($room, $eco, 'state:binary_sensor.presence', Season::Winter);
-        $this->audit()->logDecisionChange($room, $eco, 'schedule', Season::Winter);
-        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.house_empty', ['since' => '2026-10-26T06:30:00+01:00'])), 'state:person.alice', Season::Winter);
+        $this->audit()->logDecisionChange($room, $eco, new EvaluationTrigger('state:binary_sensor.presence', 'presence', 'Living presence', 'off'), Season::Winter);
+        $this->audit()->logDecisionChange($room, $eco, EvaluationTrigger::of('schedule'), Season::Winter);
+        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.house_empty', ['since' => '2026-10-26T06:30:00+01:00'])), new EvaluationTrigger('state:person.alice', 'person', 'Alice', 'not_home'), Season::Winter);
 
         self::assertSame([], $this->auditEntries('audit.decision.changed'));
         [$vacant, $empty] = $this->auditEntries('audit.decision.simulated');
-        self::assertSame(['preset' => 'Eco', 'since' => '2026-10-26T06:00:00+01:00', 'mode' => 'heat', 'target' => 18.0, 'season' => 'winter', 'reason' => 'room_vacant'], $vacant->getParams());
-        self::assertSame(['since' => '2026-10-26T06:30:00+01:00', 'mode' => 'off', 'season' => 'winter', 'reason' => 'house_empty'], $empty->getParams());
+        self::assertSame([
+            'mode' => 'heat',
+            'target' => 18.0,
+            'season' => 'winter',
+            'reason' => 'room_vacant',
+            'reason_preset' => 'Eco',
+            'reason_since' => '2026-10-26T06:00:00+01:00',
+            'trigger' => 'presence',
+            'trigger_entity' => 'Living presence',
+            'trigger_state' => 'off',
+        ], $vacant->getParams());
+        self::assertSame([
+            'mode' => 'off',
+            'season' => 'winter',
+            'reason' => 'house_empty',
+            'reason_since' => '2026-10-26T06:30:00+01:00',
+            'trigger' => 'person',
+            'trigger_entity' => 'Alice',
+            'trigger_state' => 'not_home',
+        ], $empty->getParams());
+        self::assertSame('state:person.alice', $empty->getPayload()['cause']);
         self::assertTrue($vacant->getPayload()['simulated']);
         self::assertSame('decision', $empty->getCategory());
         self::assertSame(ActorType::Automation, $empty->getActorType());
@@ -91,22 +114,104 @@ final class AuditLoggerTest extends EngineTestCase
     public function testThePausedWordingSaysNothingWasSent(): void
     {
         $translator = $this->service(TranslatorInterface::class);
-        $off = ['mode' => 'off', 'season' => 'winter', 'reason' => 'house_empty', 'since' => '2026-10-26T06:00:00+01:00'];
-        $heat = ['mode' => 'heat', 'target' => 21.0, 'season' => 'winter', 'reason' => 'schedule', 'preset' => 'Confort', 'until' => '2026-10-26T22:30:00+01:00'];
+        $off = ['mode' => 'off', 'season' => 'winter'];
+        $heat = ['mode' => 'heat', 'target' => 21.0, 'season' => 'winter'];
 
-        self::assertSame("En pause\u{00A0}: HA Climate aurait coupé le chauffage (personne à la maison). Rien n’a été envoyé.", $translator->trans('audit.decision.simulated', $off, 'audit', 'fr'));
-        self::assertSame("En pause\u{00A0}: HA Climate aurait réglé le chauffage sur 21\u{00A0}°C (planning Confort). Rien n’a été envoyé.", $translator->trans('audit.decision.simulated', $heat, 'audit', 'fr'));
-        self::assertSame('Paused: HA Climate would have turned the heating off (nobody home). Nothing was sent.', $translator->trans('audit.decision.simulated', $off, 'audit', 'en'));
-        self::assertSame('Paused: HA Climate would have set the heating to 21 °C (Confort schedule). Nothing was sent.', $translator->trans('audit.decision.simulated', $heat, 'audit', 'en'));
-        self::assertSame('Paused: HA Climate would have turned the cooling off (no device for this mode). Nothing was sent.', $translator->trans('audit.decision.simulated', ['mode' => 'off', 'season' => 'summer', 'reason' => 'no_device'], 'audit', 'en'));
+        self::assertSame("En pause\u{00A0}: HA Climate aurait coupé le chauffage. Rien n’a été envoyé.", $translator->trans('audit.decision.simulated', $off, 'audit', 'fr'));
+        self::assertSame("En pause\u{00A0}: HA Climate aurait réglé le chauffage sur 21\u{00A0}°C. Rien n’a été envoyé.", $translator->trans('audit.decision.simulated', $heat, 'audit', 'fr'));
+        self::assertSame('Paused: HA Climate would have turned the heating off. Nothing was sent.', $translator->trans('audit.decision.simulated', $off, 'audit', 'en'));
+        self::assertSame('Paused: HA Climate would have set the heating to 21 °C. Nothing was sent.', $translator->trans('audit.decision.simulated', $heat, 'audit', 'en'));
+        self::assertSame('Paused: HA Climate would have turned the cooling off. Nothing was sent.', $translator->trans('audit.decision.simulated', ['mode' => 'off', 'season' => 'summer'], 'audit', 'en'));
+    }
+
+    /**
+     * Every automatic action is shown with why it happened and what triggered it.
+     *
+     * @param array<string, scalar|null> $params
+     */
+    #[DataProvider('explainedEntries')]
+    public function testAnAutomaticActionIsRenderedWithItsReasonAndTrigger(string $key, array $params, string $french, string $english): void
+    {
+        $entry = new AuditEntry(new \DateTimeImmutable('2026-10-26T07:00:00Z'), ActorType::Automation, 'decision', $key, $params);
+        $renderer = $this->service(AuditMessageRenderer::class);
+
+        self::assertSame($french, $renderer->render($entry, 'fr'));
+        self::assertSame($english, $renderer->render($entry, 'en'));
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, scalar|null>, string, string}>
+     */
+    public static function explainedEntries(): iterable
+    {
+        yield 'schedule slot change' => [
+            'audit.decision.changed',
+            ['mode' => 'heat', 'target' => 17.0, 'reason' => 'schedule', 'reason_preset' => 'Nuit', 'reason_until' => '2026-10-26T22:30:00+01:00', 'trigger' => 'schedule'],
+            "Chauffage réglé à 17 °C. Raison\u{00A0}: planning Nuit jusqu’à 22:30. Déclencheur\u{00A0}: changement de créneau du planning.",
+            'Heating set to 17 °C. Reason: Nuit schedule until 22:30. Trigger: schedule slot change.',
+        ];
+        yield 'presence gone' => [
+            'audit.decision.changed',
+            ['mode' => 'heat', 'target' => 18.0, 'reason' => 'room_vacant', 'reason_preset' => 'Eco', 'reason_since' => '2026-10-26T07:30:00+01:00', 'trigger' => 'rule_deadline'],
+            "Chauffage réglé à 18 °C. Raison\u{00A0}: pièce inoccupée depuis 07:30, préréglage Eco. Déclencheur\u{00A0}: fin d’un délai d’attente.",
+            'Heating set to 18 °C. Reason: room empty since 07:30, Eco preset. Trigger: end of a waiting delay.',
+        ];
+        yield 'presence detected' => [
+            'audit.command.sent',
+            ['device' => 'climate.living', 'service' => 'climate.set_temperature', 'mode' => 'heat', 'target' => 21.0, 'reason' => 'schedule', 'reason_preset' => 'Confort', 'reason_until' => '2026-10-26T22:30:00+01:00', 'trigger' => 'presence', 'trigger_entity' => 'Mouvement salon', 'trigger_state' => 'on'],
+            "climate.living réglé en chauffage à 21 °C. Raison\u{00A0}: planning Confort jusqu’à 22:30. Déclencheur\u{00A0}: présence détectée (Mouvement salon).",
+            'climate.living set to heating at 21 °C. Reason: Confort schedule until 22:30. Trigger: presence detected (Mouvement salon).',
+        ];
+        yield 'window opened' => [
+            'audit.decision.changed',
+            ['mode' => 'off', 'reason' => 'opening_open', 'reason_since' => '2026-10-26T07:55:00+01:00', 'trigger' => 'opening', 'trigger_entity' => 'Fenêtre salon', 'trigger_state' => 'open'],
+            "Arrêt. Raison\u{00A0}: fenêtre ou porte ouverte depuis 07:55. Déclencheur\u{00A0}: ouverture de Fenêtre salon.",
+            'Switched off. Reason: window or door open since 07:55. Trigger: Fenêtre salon opened.',
+        ];
+        yield 'everybody left' => [
+            'audit.decision.simulated',
+            ['mode' => 'off', 'season' => 'winter', 'reason' => 'house_empty', 'reason_since' => '2026-10-26T07:30:00+01:00', 'trigger' => 'person', 'trigger_entity' => 'Alice', 'trigger_state' => 'not_home'],
+            "En pause\u{00A0}: HA Climate aurait coupé le chauffage. Rien n’a été envoyé. Raison\u{00A0}: personne à la maison depuis 07:30. Déclencheur\u{00A0}: départ de Alice.",
+            'Paused: HA Climate would have turned the heating off. Nothing was sent. Reason: nobody home since 07:30. Trigger: Alice left.',
+        ];
+        yield 'temperature' => [
+            'audit.decision.changed',
+            ['mode' => 'heat', 'target' => 21.0, 'reason' => 'preheat', 'reason_preset' => 'Confort', 'reason_at' => '2026-10-26T09:00:00+01:00', 'trigger' => 'temperature', 'trigger_entity' => 'Température salon', 'trigger_state' => '18.5', 'trigger_value' => 18.5],
+            "Chauffage réglé à 21 °C. Raison\u{00A0}: préchauffage pour atteindre Confort à 09:00. Déclencheur\u{00A0}: température relevée à 18,5\u{00A0}°C (Température salon).",
+            'Heating set to 21 °C. Reason: preheating to reach Confort at 09:00. Trigger: temperature measured at 18.5 °C (Température salon).',
+        ];
+        yield 'postponed by anti-cycling' => [
+            'audit.command.deferred',
+            ['device' => 'climate.living', 'until' => '2026-10-26T08:10:00+01:00', 'reason' => 'anti_cycling_min_off', 'reason_until' => '2026-10-26T08:10:00+01:00', 'trigger' => 'startup'],
+            "Commande vers climate.living reportée jusqu’à 08:10. Raison\u{00A0}: anti-cyclage, durée d’arrêt minimale pas encore écoulée. Déclencheur\u{00A0}: démarrage de HA Climate.",
+            'Command to climate.living postponed until 08:10. Reason: anti-cycling, minimum off time not reached yet. Trigger: HA Climate started.',
+        ];
+        yield 'postponement recorded before triggers were' => [
+            'audit.command.deferred',
+            ['device' => 'climate.living', 'until' => '2026-10-26T08:10:00+01:00', 'reason' => 'reason.anti_cycling_min_on'],
+            "Commande vers climate.living reportée jusqu’à 08:10. Raison\u{00A0}: anti-cyclage, durée de marche minimale pas encore écoulée.",
+            'Command to climate.living postponed until 08:10. Reason: anti-cycling, minimum run time not reached yet.',
+        ];
+        yield 'simulation recorded before triggers were' => [
+            'audit.decision.simulated',
+            ['mode' => 'heat', 'target' => 21.0, 'season' => 'winter', 'reason' => 'schedule', 'preset' => 'Confort', 'until' => '2026-10-26T22:30:00+01:00'],
+            "En pause\u{00A0}: HA Climate aurait réglé le chauffage sur 21\u{00A0}°C. Rien n’a été envoyé. Raison\u{00A0}: planning Confort jusqu’à 22:30.",
+            'Paused: HA Climate would have set the heating to 21 °C. Nothing was sent. Reason: Confort schedule until 22:30.',
+        ];
+        yield 'decision recorded before reasons were' => [
+            'audit.decision.changed',
+            ['mode' => 'heat', 'target' => 21.0],
+            'Chauffage réglé à 21 °C',
+            'Heating set to 21 °C',
+        ];
     }
 
     public function testAChangeOfReasonAloneIsRecorded(): void
     {
         $room = new RoomId($this->createRoom()->getId()->toRfc4122());
-        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.no_schedule')), 'startup');
+        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.no_schedule')), EvaluationTrigger::of('startup'));
 
-        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.no_rule')), 'reload');
+        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.no_rule')), EvaluationTrigger::of('reload'));
 
         self::assertCount(1, $this->auditEntries('audit.decision.changed'));
     }
@@ -114,10 +219,10 @@ final class AuditLoggerTest extends EngineTestCase
     public function testForgettingARoomMakesItsNextDecisionTheFirstAgain(): void
     {
         $room = new RoomId($this->createRoom()->getId()->toRfc4122());
-        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.no_schedule')), 'startup');
+        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.no_schedule')), EvaluationTrigger::of('startup'));
 
         $this->audit()->forget($room);
-        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.no_rule')), 'reload');
+        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.no_rule')), EvaluationTrigger::of('reload'));
 
         self::assertSame([], $this->auditEntries('audit.decision.changed'));
     }
@@ -134,7 +239,7 @@ final class AuditLoggerTest extends EngineTestCase
         self::assertCount(2, $this->auditEntries('audit.evaluation.failed'));
 
         // Once the room works again, a new failure is news again.
-        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.no_rule')), 'reload');
+        $this->audit()->logDecisionChange($room, Decision::off(new Reason('reason.no_rule')), EvaluationTrigger::of('reload'));
         $this->audit()->logEvaluationFailure($room, 'Other problem');
         self::assertCount(3, $this->auditEntries('audit.evaluation.failed'));
     }
@@ -167,19 +272,42 @@ final class AuditLoggerTest extends EngineTestCase
         yield 'decision heat' => ['audit.decision.changed', ['mode' => 'heat', 'target' => 21.5]];
         yield 'decision cool' => ['audit.decision.changed', ['mode' => 'cool', 'target' => 24.0]];
         yield 'decision off' => ['audit.decision.changed', ['mode' => 'off']];
-        yield 'simulated off winter' => ['audit.decision.simulated', ['mode' => 'off', 'season' => 'winter', 'reason' => 'house_empty', 'since' => '2026-10-26T06:00:00+01:00']];
-        yield 'simulated off summer' => ['audit.decision.simulated', ['mode' => 'off', 'season' => 'summer', 'reason' => 'opening_open', 'since' => '2026-10-26T06:00:00+01:00']];
-        yield 'simulated heat' => ['audit.decision.simulated', ['mode' => 'heat', 'target' => 21.0, 'season' => 'winter', 'reason' => 'schedule', 'preset' => 'Comfort', 'until' => '2026-10-26T22:30:00+01:00']];
-        yield 'simulated cool' => ['audit.decision.simulated', ['mode' => 'cool', 'target' => 24.0, 'season' => 'summer', 'reason' => 'room_vacant', 'preset' => 'Eco', 'since' => '2026-10-26T06:00:00+01:00']];
-        yield 'simulated preheat' => ['audit.decision.simulated', ['mode' => 'heat', 'target' => 21.0, 'season' => 'winter', 'reason' => 'preheat', 'preset' => 'Comfort', 'at' => '2026-10-26T06:30:00+01:00']];
-        yield 'simulated vacation' => ['audit.decision.simulated', ['mode' => 'heat', 'target' => 15.0, 'season' => 'winter', 'reason' => 'vacation', 'returnAt' => '2026-11-02T18:00:00+01:00']];
-        yield 'simulated boost' => ['audit.decision.simulated', ['mode' => 'heat', 'target' => 22.0, 'season' => 'winter', 'reason' => 'boost', 'delta' => 1.0, 'until' => '2026-10-26T09:00:00+01:00']];
-        yield 'simulated manual' => ['audit.decision.simulated', ['mode' => 'heat', 'target' => 23.0, 'season' => 'winter', 'reason' => 'manual_override', 'until' => '2026-10-26T09:00:00+01:00']];
-        yield 'simulated without device' => ['audit.decision.simulated', ['mode' => 'off', 'season' => 'summer', 'reason' => 'no_device']];
-        yield 'simulated without schedule' => ['audit.decision.simulated', ['mode' => 'off', 'season' => 'winter', 'reason' => 'no_schedule']];
-        yield 'simulated without rule' => ['audit.decision.simulated', ['mode' => 'off', 'season' => 'winter', 'reason' => 'no_rule']];
-        yield 'simulated old season off' => ['audit.decision.simulated', ['mode' => 'off', 'season' => 'winter', 'reason' => 'season_off']];
-        yield 'simulated unknown reason' => ['audit.decision.simulated', ['mode' => 'weird', 'season' => 'winter', 'reason' => 'brand_new']];
+        yield 'simulated off winter' => ['audit.decision.simulated', ['mode' => 'off', 'season' => 'winter']];
+        yield 'simulated off summer' => ['audit.decision.simulated', ['mode' => 'off', 'season' => 'summer']];
+        yield 'simulated heat' => ['audit.decision.simulated', ['mode' => 'heat', 'target' => 21.0, 'season' => 'winter']];
+        yield 'simulated cool' => ['audit.decision.simulated', ['mode' => 'cool', 'target' => 24.0, 'season' => 'summer']];
+        yield 'simulated unknown mode' => ['audit.decision.simulated', ['mode' => 'weird', 'season' => 'winter']];
+        yield 'reason schedule' => ['audit.explanation.reason', ['reason' => 'schedule', 'preset' => 'Comfort', 'until' => '2026-10-26T22:30:00+01:00']];
+        yield 'reason preheat' => ['audit.explanation.reason', ['reason' => 'preheat', 'preset' => 'Comfort', 'at' => '2026-10-26T06:30:00+01:00']];
+        yield 'reason without device' => ['audit.explanation.reason', ['reason' => 'no_device']];
+        yield 'reason without schedule' => ['audit.explanation.reason', ['reason' => 'no_schedule']];
+        yield 'reason without rule' => ['audit.explanation.reason', ['reason' => 'no_rule']];
+        yield 'reason vacation' => ['audit.explanation.reason', ['reason' => 'vacation', 'returnAt' => '2026-11-02T18:00:00+01:00']];
+        yield 'reason house empty' => ['audit.explanation.reason', ['reason' => 'house_empty', 'since' => '2026-10-26T06:00:00+01:00']];
+        yield 'reason opening' => ['audit.explanation.reason', ['reason' => 'opening_open', 'since' => '2026-10-26T06:00:00+01:00']];
+        yield 'reason boost' => ['audit.explanation.reason', ['reason' => 'boost', 'delta' => 1.0, 'until' => '2026-10-26T09:00:00+01:00']];
+        yield 'reason manual' => ['audit.explanation.reason', ['reason' => 'manual_override', 'until' => '2026-10-26T09:00:00+01:00']];
+        yield 'reason room vacant' => ['audit.explanation.reason', ['reason' => 'room_vacant', 'preset' => 'Eco', 'since' => '2026-10-26T06:00:00+01:00']];
+        yield 'reason old season off' => ['audit.explanation.reason', ['reason' => 'season_off']];
+        yield 'reason minimum off time' => ['audit.explanation.reason', ['reason' => 'anti_cycling_min_off']];
+        yield 'reason minimum run time' => ['audit.explanation.reason', ['reason' => 'anti_cycling_min_on']];
+        yield 'reason unknown' => ['audit.explanation.reason', ['reason' => 'brand_new']];
+        foreach (['startup', 'reload', 'reconnect', 'boost', 'override_cancelled', 'alert', 'schedule', 'rule_deadline', 'command_deferred', 'timer', 'brand_new'] as $trigger) {
+            yield 'trigger '.$trigger => ['audit.explanation.trigger', ['trigger' => $trigger]];
+        }
+        yield 'trigger presence on' => ['audit.explanation.trigger', ['trigger' => 'presence', 'trigger_entity' => 'Motion', 'trigger_state' => 'on']];
+        yield 'trigger presence off' => ['audit.explanation.trigger', ['trigger' => 'presence', 'trigger_entity' => 'Motion', 'trigger_state' => 'off']];
+        yield 'trigger opening open' => ['audit.explanation.trigger', ['trigger' => 'opening', 'trigger_entity' => 'Window', 'trigger_state' => 'open']];
+        yield 'trigger opening closed' => ['audit.explanation.trigger', ['trigger' => 'opening', 'trigger_entity' => 'Window', 'trigger_state' => 'closed']];
+        yield 'trigger opening unavailable' => ['audit.explanation.trigger', ['trigger' => 'opening', 'trigger_entity' => 'Window', 'trigger_state' => 'unavailable']];
+        yield 'trigger person home' => ['audit.explanation.trigger', ['trigger' => 'person', 'trigger_entity' => 'Alice', 'trigger_state' => 'home']];
+        yield 'trigger person away' => ['audit.explanation.trigger', ['trigger' => 'person', 'trigger_entity' => 'Alice', 'trigger_state' => 'not_home']];
+        yield 'trigger person in a zone' => ['audit.explanation.trigger', ['trigger' => 'person', 'trigger_entity' => 'Alice', 'trigger_state' => 'Work']];
+        yield 'trigger temperature' => ['audit.explanation.trigger', ['trigger' => 'temperature', 'trigger_entity' => 'Sensor', 'trigger_state' => '19.5', 'trigger_value' => 19.5]];
+        yield 'trigger device' => ['audit.explanation.trigger', ['trigger' => 'device', 'trigger_entity' => 'Heat pump', 'trigger_state' => 'heat']];
+        yield 'trigger weather' => ['audit.explanation.trigger', ['trigger' => 'weather', 'trigger_entity' => 'Home', 'trigger_state' => 'sunny']];
+        yield 'trigger anchor' => ['audit.explanation.trigger', ['trigger' => 'anchor', 'trigger_entity' => 'Alarm', 'trigger_state' => '2026-10-26T06:30:00+01:00']];
+        yield 'trigger entity' => ['audit.explanation.trigger', ['trigger' => 'entity', 'trigger_entity' => 'Sensor', 'trigger_state' => 'unavailable']];
         yield 'paused' => ['audit.engine.paused', []];
         yield 'resumed' => ['audit.engine.resumed', []];
         yield 'command heat' => ['audit.command.sent', ['device' => 'climate.a', 'service' => 'climate.set_temperature', 'mode' => 'heat', 'target' => 21.0]];
