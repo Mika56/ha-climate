@@ -172,9 +172,9 @@ final class PresetOffMigrationTest extends TestCase
 
         'up' === $direction ? $migration->up(new Schema()) : $migration->down(new Schema());
         foreach ($migration->getSql() as $query) {
-            /** @var array<int, mixed> $parameters */
+            /** @var list<mixed> $parameters */
             $parameters = $query->getParameters();
-            /** @var array<int, ParameterType> $types */
+            /** @var list<ParameterType> $types */
             $types = $query->getTypes();
             $this->connection->executeStatement($query->getStatement(), $parameters, $types);
         }
