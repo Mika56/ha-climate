@@ -18,6 +18,14 @@ sensor_unavailable:
     message: >-
         {entity} ({rooms}) est {state, select, unknown {inconnue} other {indisponible}}.
         La pièce reste pilotée avec ce qui est connu.
+boost_departure:
+    title: 'Boost en cours dans une pièce vide'
+    message: >-
+        {room} : la pièce est inoccupée depuis {since} et son boost est en cours jusqu’à {until}.
+        Sans réponse, le boost continue.
+    actions:
+        keep: 'Maintenir le boost'
+        end: 'Revenir au planning'
 test:
     title: 'Test HA Climate'
     message: 'Ceci est une notification de test de HA Climate. Si vous la lisez, les notifications fonctionnent.'

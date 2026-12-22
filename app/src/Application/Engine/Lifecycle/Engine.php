@@ -8,6 +8,7 @@ use App\Application\Engine\Audit\AuditLogger;
 use App\Application\Engine\Command\OwnCommandRegistry;
 use App\Application\Engine\Configuration\ConfigurationRepository;
 use App\Application\Engine\Evaluation\RoomEvaluator;
+use App\Application\Engine\Override\BoostDepartureAnswerListener;
 use App\Application\Engine\State\EntityRoomIndex;
 use App\Application\Engine\State\HomeAssistantContext;
 use App\Application\Engine\State\StateSynchronizer;
@@ -52,6 +53,7 @@ final class Engine
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
         private readonly EventDispatcherInterface $dispatcher,
+        private readonly BoostDepartureAnswerListener $boostAnswers,
     ) {
     }
 
@@ -86,6 +88,7 @@ final class Engine
         $overrides = \count($this->overrides->findAllActive($this->clock->now()));
         // Subscribed before the timers are restored: what a past-due timer sends must reach the state store.
         $this->subscriptions->refresh();
+        $this->boostAnswers->listen();
         $timers = $this->timers->restore();
         $this->maintenance->ensureScheduled();
 

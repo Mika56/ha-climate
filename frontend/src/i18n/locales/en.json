@@ -262,6 +262,13 @@
     "vacancyDelay": "Vacant room → switch to Eco after",
     "minimumPresence": "Vacant room → react after a presence of",
     "minimumPresenceHint": "0: react at once. Otherwise, a shorter visit does not restart the heating or cooling of a room that is set back.",
+    "boostOnDeparture": "Room left during a boost",
+    "boostChoices": {
+      "keep": "Keep the boost",
+      "end": "End the boost",
+      "ask": "Ask with a notification"
+    },
+    "boostAskHint": "The notification offers to keep the boost or go back to the schedule. It needs the Home Assistant mobile app among the destinations. Without an answer, the boost goes on.",
     "windowCutDelay": "Window open → cut after",
     "windowNotifyDelay": "Window still open → notify after",
     "preheat": "Preheating and pre-cooling",
@@ -405,6 +412,11 @@
         "title": "Sensor unavailable",
         "desc": "A sensor used by a room becomes unavailable or unknown.",
         "example": "Master bedroom: sensor.master_bedroom_temperature has been unavailable since 14:02."
+      },
+      "boost_departure": {
+        "title": "Room left during a boost",
+        "desc": "A room set to \"Ask with a notification\" emptied during a boost.",
+        "example": "Living room: the room has been empty since 14:02 and its boost runs until 16:00."
       }
     }
   },

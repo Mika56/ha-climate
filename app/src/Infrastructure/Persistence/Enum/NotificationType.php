@@ -10,4 +10,5 @@ enum NotificationType: string
     case SetpointNotApplicable = 'setpoint_not_applicable';
     case DeviceUnresponsive = 'device_unresponsive';
     case SensorUnavailable = 'sensor_unavailable';
+    case BoostDeparture = 'boost_departure';
 }

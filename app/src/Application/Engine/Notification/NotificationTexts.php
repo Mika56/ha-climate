@@ -45,6 +45,14 @@ final readonly class NotificationTexts
         return $this->translator->trans($type->value.'.message', $params, self::DOMAIN, $this->locale());
     }
 
+    /**
+     * The label of a button of the notification.
+     */
+    public function action(NotificationType $type, string $action): string
+    {
+        return $this->translator->trans($type->value.'.actions.'.$action, [], self::DOMAIN, $this->locale());
+    }
+
     public function testTitle(): string
     {
         return $this->translator->trans('test.title', [], self::DOMAIN, $this->locale());

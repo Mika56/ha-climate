@@ -268,6 +268,10 @@ final class FakeHomeAssistantServer implements WebsocketClientHandler
                 $initial = array_intersect_key($this->entities, array_flip($entityIds));
                 $this->send($client, ['id' => $id, 'type' => 'event', 'event' => ['a' => $initial]]);
                 break;
+            case 'subscribe_events':
+                $this->subscriptions[] = ['client' => $client, 'id' => $id, 'entityIds' => []];
+                $this->result($client, $id, null);
+                break;
             case 'unsubscribe_events':
                 $this->subscriptions = array_values(array_filter(
                     $this->subscriptions,

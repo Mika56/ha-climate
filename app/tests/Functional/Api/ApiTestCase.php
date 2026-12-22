@@ -171,6 +171,7 @@ abstract class ApiTestCase extends WebTestCase
             'openings' => ['binary_sensor.living_window'],
             'vacancyDelaySeconds' => 900,
             'minimumPresenceSeconds' => 180,
+            'boostOnDeparture' => 'ask',
             'windowCutDelaySeconds' => 60,
             'windowNotifyDelaySeconds' => 600,
             'preheatEnabled' => true,

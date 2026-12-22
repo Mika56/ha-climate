@@ -12,7 +12,7 @@ describe('NotificationsPage', () => {
     const first = wrapper.findAll('[data-test="target"]')[0]
     // The service id and its name are stacked in one text column (not squeezed side by side).
     expect(first.find('.target-text .service').exists()).toBe(true)
-    expect(wrapper.findAll('[data-test="type"]')).toHaveLength(4)
+    expect(wrapper.findAll('[data-test="type"]')).toHaveLength(5)
     expect(norm(wrapper.text())).toContain('Salle de bain : la fenêtre est ouverte depuis 30 min.')
     expect((wrapper.find('[data-test="delay"] input').element as HTMLInputElement).value).toBe('5')
   })
@@ -44,6 +44,12 @@ describe('NotificationsPage', () => {
       },
       {
         type: 'sensor_unavailable',
+        enabled: true,
+        delaySeconds: null,
+        persistentNotification: false,
+      },
+      {
+        type: 'boost_departure',
         enabled: true,
         delaySeconds: null,
         persistentNotification: false,

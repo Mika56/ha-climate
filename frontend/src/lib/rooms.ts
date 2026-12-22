@@ -1,4 +1,5 @@
 import type {
+  BoostOnDeparture,
   DeviceRole,
   PresenceSignal,
   PresenceSignalKind,
@@ -17,6 +18,7 @@ export interface RoomForm {
   openings: string[]
   vacancyDelayMinutes: number
   minimumPresenceMinutes: number
+  boostOnDeparture: BoostOnDeparture
   windowCutDelayMinutes: number
   windowNotifyDelayMinutes: number
   preheatEnabled: boolean
@@ -82,6 +84,7 @@ export function emptyRoomForm(presetKeys: string[]): RoomForm {
     openings: [],
     vacancyDelayMinutes: toMinutes(ROOM_DEFAULTS.vacancyDelaySeconds),
     minimumPresenceMinutes: toMinutes(ROOM_DEFAULTS.minimumPresenceSeconds),
+    boostOnDeparture: 'keep',
     windowCutDelayMinutes: toMinutes(ROOM_DEFAULTS.windowCutDelaySeconds),
     windowNotifyDelayMinutes: toMinutes(ROOM_DEFAULTS.windowNotifyDelaySeconds),
     preheatEnabled: true,
@@ -102,6 +105,7 @@ export function toRoomForm(room: Room, presetKeys: string[]): RoomForm {
     openings: [...room.openings],
     vacancyDelayMinutes: toMinutes(room.vacancyDelaySeconds),
     minimumPresenceMinutes: toMinutes(room.minimumPresenceSeconds),
+    boostOnDeparture: room.boostOnDeparture ?? 'keep',
     windowCutDelayMinutes: toMinutes(room.windowCutDelaySeconds),
     windowNotifyDelayMinutes: toMinutes(room.windowNotifyDelaySeconds),
     preheatEnabled: room.preheatEnabled,
@@ -128,6 +132,7 @@ export function fromRoomForm(form: RoomForm): RoomInput {
     openings: form.openings,
     vacancyDelaySeconds: toSeconds(form.vacancyDelayMinutes),
     minimumPresenceSeconds: toSeconds(form.minimumPresenceMinutes),
+    boostOnDeparture: form.boostOnDeparture,
     windowCutDelaySeconds: toSeconds(form.windowCutDelayMinutes),
     windowNotifyDelaySeconds: toSeconds(form.windowNotifyDelayMinutes),
     preheatEnabled: form.preheatEnabled,

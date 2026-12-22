@@ -95,6 +95,21 @@ Good to know:
   occupied: keep the value below the hold time of the sensor.
 - Rooms configured before this feature keep their presence sensor as one *Active* signal.
 
+### Leaving a room during a boost
+
+*Room left during a boost* (room editor, *Delays and reactions*) says what happens to a running boost once the room has
+been vacant for its vacancy delay:
+
+- **Keep the boost** (default): it goes on until its end, on top of the eco preset of the vacant room.
+- **End the boost**: the room follows the *room vacancy* rule, and the boost does not come back with the next presence.
+- **Ask with a notification**: a notification offers to keep the boost or to go back to the schedule. Without an answer
+  the boost goes on. The question is asked once per departure, and not while the boost has no effect (open window...).
+
+A boost started while the room was already empty, to warm it up before you come, is never concerned. The setting is about
+the room: an empty **house** still beats any boost. The buttons need the **Home Assistant mobile app** (Android or iOS)
+among the enabled destinations of the *Notifications* page, with the *Room left during a boost* type enabled; an
+answer given while HA Climate is stopped or disconnected is lost.
+
 ## Pause
 
 The **HA Climate active** switch (on the Overview and in Settings) pauses HA Climate without losing anything.

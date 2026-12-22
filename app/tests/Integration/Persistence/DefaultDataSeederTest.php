@@ -42,7 +42,7 @@ final class DefaultDataSeederTest extends PersistenceTestCase
         $created = $this->service(DefaultDataSeeder::class)->seed();
         $this->em()->clear();
 
-        self::assertSame(9, $created);
+        self::assertSame(10, $created);
         self::assertSame(
             ['comfort', 'eco', 'night', 'away'],
             array_map(static fn (Preset $p): string => $p->getKey(), $this->service(PresetRepository::class)->findAllOrdered()),
@@ -50,7 +50,7 @@ final class DefaultDataSeederTest extends PersistenceTestCase
         self::assertSame('Comfort', $this->service(PresetRepository::class)->findOneByKey('comfort')?->getLabel());
         self::assertSame(Season::Winter, $this->service(GlobalSettingsRepository::class)->get()->getSeason());
         self::assertFalse($this->service(GlobalSettingsRepository::class)->get()->isPaused());
-        self::assertSame(4, $this->em()->getRepository(NotificationTypeSetting::class)->count([]));
+        self::assertSame(5, $this->em()->getRepository(NotificationTypeSetting::class)->count([]));
         foreach (NotificationType::cases() as $type) {
             self::assertNotNull($this->service(NotificationTypeSettingRepository::class)->findOneByType($type), $type->value);
         }
@@ -73,7 +73,7 @@ final class DefaultDataSeederTest extends PersistenceTestCase
         $this->em()->clear();
 
         self::assertSame(4, $this->em()->getRepository(Preset::class)->count([]));
-        self::assertSame(4, $this->em()->getRepository(NotificationTypeSetting::class)->count([]));
+        self::assertSame(5, $this->em()->getRepository(NotificationTypeSetting::class)->count([]));
         self::assertSame(1, $this->em()->getRepository(GlobalSettings::class)->count([]));
         self::assertSame(Season::Summer, $this->service(GlobalSettingsRepository::class)->get()->getSeason());
         self::assertSame('Economy', $this->service(PresetRepository::class)->findOneByKey('eco')?->getLabel());

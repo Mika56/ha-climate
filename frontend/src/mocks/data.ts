@@ -205,6 +205,7 @@ export function buildRooms(): Room[] {
     openings: s.openings,
     vacancyDelaySeconds: 1200,
     minimumPresenceSeconds: 0,
+    boostOnDeparture: 'keep' as const,
     windowCutDelaySeconds: 120,
     windowNotifyDelaySeconds: 1800,
     preheatEnabled: true,
@@ -354,6 +355,12 @@ export function buildNotifications(): NotificationSettings {
         enabled: true,
         delaySeconds: null,
         persistentNotification: true,
+      },
+      {
+        type: 'boost_departure',
+        enabled: true,
+        delaySeconds: null,
+        persistentNotification: false,
       },
     ],
   }

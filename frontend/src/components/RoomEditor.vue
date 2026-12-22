@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { api, unwrap } from '@/api/client'
-import type { DeviceRole, Discovery, Room, Schedule } from '@/api/types'
+import type { BoostOnDeparture, DeviceRole, Discovery, Room, Schedule } from '@/api/types'
 import { useDirtyGuard } from '@/composables/useDirtyGuard'
 import { useEditableForm } from '@/composables/useEditableForm'
 import { useErrorReporter } from '@/composables/useErrorReporter'
@@ -35,6 +35,8 @@ import UnitInput from './UnitInput.vue'
 
 const props = defineProps<{ roomId: string | null }>()
 const emit = defineEmits<{ saved: [room: Room]; deleted: [id: string] }>()
+
+const BOOST_CHOICES: BoostOnDeparture[] = ['keep', 'end', 'ask']
 
 const { t } = useI18n()
 const router = useRouter()
@@ -529,6 +531,16 @@ async function remove(): Promise<void> {
             :invalid="!!errors['minimumPresenceSeconds']"
           />
           <span class="hint">{{ t('rooms.minimumPresenceHint') }}</span>
+        </FormField>
+        <FormField :label="t('rooms.boostOnDeparture')" :error="errors['boostOnDeparture']">
+          <select v-model="form.boostOnDeparture" class="input" data-test="boost-on-departure">
+            <option v-for="choice in BOOST_CHOICES" :key="choice" :value="choice">
+              {{ t(`rooms.boostChoices.${choice}`) }}
+            </option>
+          </select>
+          <span v-if="form.boostOnDeparture === 'ask'" class="hint">{{
+            t('rooms.boostAskHint')
+          }}</span>
         </FormField>
         <FormField :label="t('rooms.windowCutDelay')" :error="errors['windowCutDelaySeconds']">
           <UnitInput

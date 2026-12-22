@@ -11,6 +11,7 @@ use App\Application\Port\HomeAssistant\EntityRegistryEntry;
 use App\Application\Port\HomeAssistant\EntityState;
 use App\Application\Port\HomeAssistant\EntityStateChange;
 use App\Application\Port\HomeAssistant\HomeAssistantConfig;
+use App\Application\Port\HomeAssistant\HomeAssistantEvent;
 use App\Application\Port\HomeAssistant\HomeAssistantException;
 use App\Application\Port\HomeAssistant\HomeAssistantGatewayInterface;
 use App\Application\Port\HomeAssistant\ServiceCallResult;
@@ -58,6 +59,10 @@ final class FakeHomeAssistantGateway implements HomeAssistantGatewayInterface
     /** @var array<int, FakeSubscription> */
     private array $subscriptions = [];
     private int $nextSubscriptionId = 0;
+
+    /** @var list<array{string, \Closure(HomeAssistantEvent): void}> */
+    private array $eventListeners = [];
+    private ?HomeAssistantException $eventSubscriptionFailure = null;
 
     /** @var list<\Closure(): void> */
     private array $lostHooks = [];
@@ -183,6 +188,25 @@ final class FakeHomeAssistantGateway implements HomeAssistantGatewayInterface
         $this->nextServiceFailure = $failure;
     }
 
+    public function refuseEventSubscriptions(HomeAssistantException $failure): void
+    {
+        $this->eventSubscriptionFailure = $failure;
+    }
+
+    /**
+     * Fires an event on the bus of Home Assistant.
+     *
+     * @param array<string, mixed> $data
+     */
+    public function fireEvent(string $type, array $data, ?string $userId = null): void
+    {
+        foreach ($this->eventListeners as [$listened, $listener]) {
+            if ($listened === $type) {
+                $listener(new HomeAssistantEvent($type, $data, $userId));
+            }
+        }
+    }
+
     public function simulateConnectionLoss(): void
     {
         if (!$this->connectionAvailable) {
@@ -270,6 +294,7 @@ final class FakeHomeAssistantGateway implements HomeAssistantGatewayInterface
     {
         $this->connected = false;
         $this->subscriptions = [];
+        $this->eventListeners = [];
     }
 
     public function getConfig(): HomeAssistantConfig
@@ -301,6 +326,19 @@ final class FakeHomeAssistantGateway implements HomeAssistantGatewayInterface
         }
 
         return $subscription;
+    }
+
+    public function subscribeEvents(string $eventType, \Closure $listener): SubscriptionInterface
+    {
+        $this->assertReady();
+        if (null !== $this->eventSubscriptionFailure) {
+            throw $this->eventSubscriptionFailure;
+        }
+        $this->eventListeners[] = [$eventType, $listener];
+
+        return new FakeSubscription([], static function (): void {
+        }, static function (): void {
+        });
     }
 
     public function callService(string $domain, string $service, array $serviceData = [], array $target = []): ServiceCallResult

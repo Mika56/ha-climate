@@ -224,7 +224,7 @@ final class SettingsApiTest extends ApiTestCase
             ['service' => 'notify.mobile_app_pixel', 'enabled' => true, 'name' => 'Pixel', 'available' => true],
             ['service' => 'notify.old_phone', 'enabled' => false, 'name' => null, 'available' => false],
         ], $settings->at('targets')->value());
-        self::assertSame(['window_open', 'setpoint_not_applicable', 'device_unresponsive', 'sensor_unavailable'], $settings->at('types')->column('type'));
+        self::assertSame(['window_open', 'setpoint_not_applicable', 'device_unresponsive', 'sensor_unavailable', 'boost_departure'], $settings->at('types')->column('type'));
         self::assertSame(['type' => 'device_unresponsive', 'enabled' => true, 'delaySeconds' => 300, 'persistentNotification' => true], $settings->at('types.2')->value());
     }
 

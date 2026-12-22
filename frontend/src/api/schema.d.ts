@@ -681,6 +681,12 @@ export interface components {
              */
             coolOff: boolean;
         };
+        /**
+         * @description What happens to a boost when the room becomes vacant while it runs: `keep` lets it go on, `end` ends it, `ask` sends the boost_departure notification with a button for each choice (it goes on without an answer).
+         * @default keep
+         * @enum {string}
+         */
+        BoostOnDeparture: "keep" | "end" | "ask";
         RoomInput: {
             name: string;
             areaId?: string | null;
@@ -699,6 +705,7 @@ export interface components {
              * @default 0
              */
             minimumPresenceSeconds: number;
+            boostOnDeparture?: components["schemas"]["BoostOnDeparture"];
             /** @default 120 */
             windowCutDelaySeconds: number;
             /** @default 1800 */
@@ -814,7 +821,7 @@ export interface components {
             }[];
             types: {
                 /** @enum {string} */
-                type: "window_open" | "setpoint_not_applicable" | "device_unresponsive" | "sensor_unavailable";
+                type: "window_open" | "setpoint_not_applicable" | "device_unresponsive" | "sensor_unavailable" | "boost_departure";
                 enabled: boolean;
                 /** @description Only used by device_unresponsive. */
                 delaySeconds: number | null;

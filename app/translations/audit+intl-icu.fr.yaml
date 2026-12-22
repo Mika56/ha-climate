@@ -117,6 +117,8 @@ audit:
             {mode, select,
             cool {Boost : consigne abaissée de {delta, number} °C jusqu’à {until}}
             other {Boost : consigne relevée de {delta, number} °C jusqu’à {until}}}
+        boost_ended_vacant: 'Le boost a pris fin : pièce inoccupée depuis {since}'
+        boost_kept: 'Boost maintenu bien que la pièce soit inoccupée'
         manual_started: >-
             {mode, select,
             off {Réglage manuel conservé : arrêt jusqu’à {until}}

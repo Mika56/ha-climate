@@ -49,6 +49,12 @@ final class RoomOverride
     #[ORM\Column(type: 'string', length: 128)]
     private string $actor;
 
+    /**
+     * When the household was last asked what to do with the boost, the room being empty.
+     */
+    #[ORM\Column(type: 'datetime_immutable', nullable: true)]
+    private ?\DateTimeImmutable $departureAskedAt = null;
+
     private function __construct(
         Room $room,
         OverrideType $type,
@@ -158,6 +164,16 @@ final class RoomOverride
     public function getActor(): string
     {
         return $this->actor;
+    }
+
+    public function getDepartureAskedAt(): ?\DateTimeImmutable
+    {
+        return $this->departureAskedAt;
+    }
+
+    public function departureAsked(\DateTimeImmutable $at): void
+    {
+        $this->departureAskedAt = $at;
     }
 
     /**

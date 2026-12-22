@@ -7,6 +7,7 @@ namespace App\Infrastructure\Persistence\Entity;
 use App\Domain\Climate\HvacMode;
 use App\Domain\Device\DeviceRole;
 use App\Domain\HomeAssistant\EntityId;
+use App\Domain\Room\BoostOnDeparture;
 use App\Domain\Room\PresenceSignal;
 use App\Domain\Room\PresenceSignalKind;
 use App\Infrastructure\Persistence\Repository\RoomRepository;
@@ -56,6 +57,9 @@ final class Room
      */
     #[ORM\Column(type: 'integer', options: ['default' => 0])]
     private int $minimumPresenceSeconds = 0;
+
+    #[ORM\Column(type: 'string', length: 8, enumType: BoostOnDeparture::class, options: ['default' => 'keep'])]
+    private BoostOnDeparture $boostOnDeparture = BoostOnDeparture::Keep;
 
     #[ORM\Column(type: 'integer')]
     private int $windowCutDelaySeconds = 120;
@@ -200,6 +204,16 @@ final class Room
         $this->windowCutDelaySeconds = Guard::nonNegativeInt($windowCutDelaySeconds, 'windowCutDelaySeconds');
         $this->windowNotifyDelaySeconds = Guard::nonNegativeInt($windowNotifyDelaySeconds, 'windowNotifyDelaySeconds');
         $this->minimumPresenceSeconds = Guard::nonNegativeInt($minimumPresenceSeconds, 'minimumPresenceSeconds');
+    }
+
+    public function getBoostOnDeparture(): BoostOnDeparture
+    {
+        return $this->boostOnDeparture;
+    }
+
+    public function changeBoostOnDeparture(BoostOnDeparture $boostOnDeparture): void
+    {
+        $this->boostOnDeparture = $boostOnDeparture;
     }
 
     public function isPreheatEnabled(): bool

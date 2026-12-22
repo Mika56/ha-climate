@@ -230,8 +230,8 @@ final class RoomApiTest extends ApiTestCase
         self::assertNotSame('', $response->data()->at('violations.0.message')->text());
         self::assertSame([], $this->em()->getRepository(Room::class)->findAll());
 
-        $wrongTypes = $this->call('createRoom', 'POST', '/api/rooms', self::roomBody('A', 'climate.a', ['devices' => [['entityId' => 'climate.a', 'role' => 'toaster']], 'vacancyDelaySeconds' => 'soon']));
-        $wrongTypes->assertViolation('devices[0].role')->assertViolation('vacancyDelaySeconds');
+        $wrongTypes = $this->call('createRoom', 'POST', '/api/rooms', self::roomBody('A', 'climate.a', ['devices' => [['entityId' => 'climate.a', 'role' => 'toaster']], 'boostOnDeparture' => 'explode', 'vacancyDelaySeconds' => 'soon']));
+        $wrongTypes->assertViolation('devices[0].role')->assertViolation('boostOnDeparture')->assertViolation('vacancyDelaySeconds');
     }
 
     public function testPresenceSignalsAreCheckedKindByKind(): void
