@@ -27,7 +27,7 @@ final readonly class RoomApplier
         $room->rename(trim($request->name));
         $room->linkToArea($request->areaId);
         $room->configureSensors($request->temperatureSensor, array_map(static fn (PresenceSignalRequest $signal): PresenceSignal => new PresenceSignal(new EntityId($signal->entityId), $signal->kind, $signal->threshold, $signal->value), $request->signals()), $request->openings);
-        $room->configureDelays($request->vacancyDelaySeconds, $request->windowCutDelaySeconds, $request->windowNotifyDelaySeconds);
+        $room->configureDelays($request->vacancyDelaySeconds, $request->windowCutDelaySeconds, $request->windowNotifyDelaySeconds, $request->minimumPresenceSeconds);
         $room->configurePreheat($request->preheatEnabled, $request->preheatMaxMinutes);
         $room->assignSchedule(HvacMode::Heat, $heatingSchedule);
         $room->assignSchedule(HvacMode::Cool, $coolingSchedule);

@@ -114,6 +114,13 @@ final class RoomConfigurationTest extends TestCase
         self::assertSame(0, $room->preheatMaxMinutes);
     }
 
+    public function testNegativeMinimumPresenceIsRejected(): void
+    {
+        $this->expectException(InvalidValueException::class);
+
+        new RoomConfiguration(new RoomId('room'), 'Room', [], PresetTemperatures::empty(), null, null, null, [], [], 0, 0, 0, minimumPresence: -1);
+    }
+
     public function testNegativePreheatMaximumIsRejected(): void
     {
         $this->expectException(InvalidValueException::class);

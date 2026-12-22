@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Minimum presence**: a new optional delay per room (in *Delays and reactions*). A room set back because it is
+  vacant only reacts to a presence that lasts at least that long, so walking through it no longer starts the
+  heating or cooling. The default, 0, reacts at once as before.
+
 ## 0.5.1
 
 - **Fix**: the add-on no longer fails to start after upgrading to 0.5.0. The migration that switches off the presets

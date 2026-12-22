@@ -38,12 +38,13 @@ final readonly class RoomConfiguration
         public int $windowNotifyDelay,
         public bool $preheatEnabled = false,
         public int $preheatMaxMinutes = 120,
+        public int $minimumPresence = 0,
     ) {
         if ('' === trim($name)) {
             throw new InvalidValueException('Room name must not be empty.');
         }
 
-        if ($vacancyDelay < 0 || $windowCutDelay < 0 || $windowNotifyDelay < 0) {
+        if ($vacancyDelay < 0 || $windowCutDelay < 0 || $windowNotifyDelay < 0 || $minimumPresence < 0) {
             throw new InvalidValueException('Room delays must not be negative.');
         }
 

@@ -260,6 +260,8 @@
     "editSchedules": "Edit schedules",
     "delays": "Delays and reactions",
     "vacancyDelay": "Vacant room → switch to Eco after",
+    "minimumPresence": "Vacant room → react after a presence of",
+    "minimumPresenceHint": "0: react at once. Otherwise, a shorter visit does not restart the heating or cooling of a room that is set back.",
     "windowCutDelay": "Window open → cut after",
     "windowNotifyDelay": "Window still open → notify after",
     "preheat": "Preheating and pre-cooling",

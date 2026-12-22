@@ -14,7 +14,8 @@ use App\Domain\Decision\RoomRuleInterface;
  * Lowers the comfort of a room nobody is in: after the room's vacancy delay, the vacancy preset replaces the
  * target, but only when it is more economical than what the rest of the chain decided (lower when heating,
  * higher when cooling). A vacancy preset the room is off for switches it off. Before the delay elapses, the
- * room asks to be evaluated again at that instant.
+ * room asks to be evaluated again at that instant; so it does for the instant a visit in progress will have lasted
+ * long enough to make the room occupied.
  */
 final readonly class RoomVacancyRule implements RoomRuleInterface
 {
@@ -29,6 +30,9 @@ final readonly class RoomVacancyRule implements RoomRuleInterface
         $decision = $next($context);
         if (null === $since) {
             return $decision;
+        }
+        if (null !== $context->facts->occupiedAt) {
+            $decision = $decision->withReevaluateAt($context->facts->occupiedAt);
         }
 
         $deadline = $since->modify(\sprintf('+%d seconds', $context->room->vacancyDelay));

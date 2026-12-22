@@ -88,6 +88,11 @@ Good to know:
 - A signal counts as inactive **from the moment it stopped being active** (the power dropped under the
   threshold, the room sensor left the room), not from its last change: a standby power that keeps wobbling does
   not keep the room occupied. After a restart of HA Climate, the last change of the entity is used instead.
+- With a **minimum presence** (room editor, *Delays and reactions*; 0 by default), a room vacant longer than its
+  vacancy delay stays set back until a presence has lasted that long without interruption: walking through it
+  changes nothing. While the vacancy delay is still running, any presence counts at once. A motion sensor must
+  stay `on` longer than the minimum presence while somebody moves around, otherwise the room is never seen as
+  occupied: keep the value below the hold time of the sensor.
 - Rooms configured before this feature keep their presence sensor as one *Active* signal.
 
 ## Pause

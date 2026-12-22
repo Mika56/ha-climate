@@ -105,6 +105,7 @@ describe('mock API contract behaviour', () => {
     const bad = roomInput()
     bad.name = ' '
     bad.vacancyDelaySeconds = 999999
+    bad.minimumPresenceSeconds = 9999
     bad.windowCutDelaySeconds = 9999
     bad.windowNotifyDelaySeconds = 999999
     bad.preheatMaxMinutes = 9999
@@ -114,6 +115,7 @@ describe('mock API contract behaviour', () => {
     expect(validateRoom(bad).map((v) => v.path)).toEqual([
       'name',
       'vacancyDelaySeconds',
+      'minimumPresenceSeconds',
       'windowCutDelaySeconds',
       'windowNotifyDelaySeconds',
       'preheatMaxMinutes',

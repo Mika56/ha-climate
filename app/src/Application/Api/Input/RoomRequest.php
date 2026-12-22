@@ -37,6 +37,8 @@ final readonly class RoomRequest
         #[Assert\Range(min: 0, max: 86400)]
         public int $vacancyDelaySeconds = 1200,
         #[Assert\Range(min: 0, max: 3600)]
+        public int $minimumPresenceSeconds = 0,
+        #[Assert\Range(min: 0, max: 3600)]
         public int $windowCutDelaySeconds = 120,
         #[Assert\Range(min: 0, max: 86400)]
         public int $windowNotifyDelaySeconds = 1800,

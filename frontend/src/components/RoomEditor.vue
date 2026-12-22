@@ -520,6 +520,16 @@ async function remove(): Promise<void> {
             :invalid="!!errors['vacancyDelaySeconds']"
           />
         </FormField>
+        <FormField :label="t('rooms.minimumPresence')" :error="errors['minimumPresenceSeconds']">
+          <UnitInput
+            v-model="form.minimumPresenceMinutes"
+            :unit="t('units.min')"
+            :min="0"
+            data-test="minimum-presence"
+            :invalid="!!errors['minimumPresenceSeconds']"
+          />
+          <span class="hint">{{ t('rooms.minimumPresenceHint') }}</span>
+        </FormField>
         <FormField :label="t('rooms.windowCutDelay')" :error="errors['windowCutDelaySeconds']">
           <UnitInput
             v-model="form.windowCutDelayMinutes"

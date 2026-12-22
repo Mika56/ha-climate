@@ -170,6 +170,7 @@ abstract class ApiTestCase extends WebTestCase
             'presenceSignals' => [['entityId' => 'binary_sensor.living_presence', 'kind' => 'active', 'threshold' => null, 'value' => null]],
             'openings' => ['binary_sensor.living_window'],
             'vacancyDelaySeconds' => 900,
+            'minimumPresenceSeconds' => 180,
             'windowCutDelaySeconds' => 60,
             'windowNotifyDelaySeconds' => 600,
             'preheatEnabled' => true,

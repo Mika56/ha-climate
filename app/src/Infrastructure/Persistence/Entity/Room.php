@@ -51,6 +51,12 @@ final class Room
     #[ORM\Column(type: 'integer')]
     private int $vacancyDelaySeconds = 1800;
 
+    /**
+     * How long a presence must last before the vacant room reacts to it; 0 reacts at once.
+     */
+    #[ORM\Column(type: 'integer', options: ['default' => 0])]
+    private int $minimumPresenceSeconds = 0;
+
     #[ORM\Column(type: 'integer')]
     private int $windowCutDelaySeconds = 120;
 
@@ -173,6 +179,11 @@ final class Room
         return $this->vacancyDelaySeconds;
     }
 
+    public function getMinimumPresenceSeconds(): int
+    {
+        return $this->minimumPresenceSeconds;
+    }
+
     public function getWindowCutDelaySeconds(): int
     {
         return $this->windowCutDelaySeconds;
@@ -183,11 +194,12 @@ final class Room
         return $this->windowNotifyDelaySeconds;
     }
 
-    public function configureDelays(int $vacancyDelaySeconds, int $windowCutDelaySeconds, int $windowNotifyDelaySeconds): void
+    public function configureDelays(int $vacancyDelaySeconds, int $windowCutDelaySeconds, int $windowNotifyDelaySeconds, int $minimumPresenceSeconds = 0): void
     {
         $this->vacancyDelaySeconds = Guard::nonNegativeInt($vacancyDelaySeconds, 'vacancyDelaySeconds');
         $this->windowCutDelaySeconds = Guard::nonNegativeInt($windowCutDelaySeconds, 'windowCutDelaySeconds');
         $this->windowNotifyDelaySeconds = Guard::nonNegativeInt($windowNotifyDelaySeconds, 'windowNotifyDelaySeconds');
+        $this->minimumPresenceSeconds = Guard::nonNegativeInt($minimumPresenceSeconds, 'minimumPresenceSeconds');
     }
 
     public function isPreheatEnabled(): bool

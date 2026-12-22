@@ -35,7 +35,7 @@ final class ConfigurationRepositoryTest extends EngineTestCase
         $this->settings()->changeAuditRetentionDays(45);
         $this->settings()->changeManualOverrideMinutes(90);
         $room = $this->createRoom(role: DeviceRole::Reversible, withCoolingSchedule: true, nightAnchor: 'input_datetime.bedtime');
-        $room->configureDelays(600, 90, 1200);
+        $room->configureDelays(600, 90, 1200, 180);
         $room->configurePreheat(true, 45);
         foreach ($room->getPresetTemperatures() as $temperature) {
             if (HvacMode::Cool === $temperature->getMode() && 'eco' === $temperature->getPreset()->getKey()) {
@@ -60,7 +60,7 @@ final class ConfigurationRepositoryTest extends EngineTestCase
         self::assertSame(self::SENSOR, (string) $living->temperatureSensor);
         self::assertSame(['binary_sensor.living_room_presence'], array_map(static fn (PresenceSignal $signal): string => (string) $signal->entityId, $living->presenceSignals));
         self::assertSame(['binary_sensor.living_room_window'], array_map(strval(...), $living->openings));
-        self::assertSame([600, 90, 1200], [$living->vacancyDelay, $living->windowCutDelay, $living->windowNotifyDelay]);
+        self::assertSame([600, 90, 1200, 180], [$living->vacancyDelay, $living->windowCutDelay, $living->windowNotifyDelay, $living->minimumPresence]);
         self::assertTrue($living->preheatEnabled);
         self::assertSame(45, $living->preheatMaxMinutes);
 

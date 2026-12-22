@@ -204,6 +204,7 @@ export function buildRooms(): Room[] {
     presenceSignals: s.signals.map((signal) => ({ ...signal })),
     openings: s.openings,
     vacancyDelaySeconds: 1200,
+    minimumPresenceSeconds: 0,
     windowCutDelaySeconds: 120,
     windowNotifyDelaySeconds: 1800,
     preheatEnabled: true,

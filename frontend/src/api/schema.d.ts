@@ -694,6 +694,11 @@ export interface components {
             openings: components["schemas"]["EntityId"][];
             /** @default 1200 */
             vacancyDelaySeconds: number;
+            /**
+             * @description How long a presence must last, without interruption, before a room vacant longer than its vacancy delay becomes occupied again. 0 reacts at once.
+             * @default 0
+             */
+            minimumPresenceSeconds: number;
             /** @default 120 */
             windowCutDelaySeconds: number;
             /** @default 1800 */

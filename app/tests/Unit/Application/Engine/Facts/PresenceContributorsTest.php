@@ -8,6 +8,7 @@ use App\Application\Engine\Configuration\EngineConfiguration;
 use App\Application\Engine\EngineSnapshot;
 use App\Application\Engine\Facts\HouseEmptyContributor;
 use App\Application\Engine\Facts\PresenceActivityTracker;
+use App\Application\Engine\Facts\RoomOccupancyTracker;
 use App\Application\Engine\Facts\RoomVacancyContributor;
 use App\Application\Engine\Facts\VacationContributor;
 use App\Application\Engine\State\StateStore;
@@ -33,6 +34,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(RoomVacancyContributor::class)]
 #[CoversClass(PresenceActivityTracker::class)]
 #[CoversClass(VacationContributor::class)]
+#[UsesClass(RoomOccupancyTracker::class)]
 #[UsesClass(EngineSnapshot::class)]
 #[UsesClass(EngineConfiguration::class)]
 #[UsesClass(StateStore::class)]
@@ -98,7 +100,7 @@ final class PresenceContributorsTest extends TestCase
     {
         $states = null === $state ? [] : [self::state('binary_sensor.living_presence', $state, '2026-10-26 06:45:00')];
 
-        $facts = (new RoomVacancyContributor(new PresenceActivityTracker()))->contribute(
+        $facts = (new RoomVacancyContributor(new PresenceActivityTracker(), new RoomOccupancyTracker()))->contribute(
             Fixtures::room(),
             RoomFacts::none()->withRoomVacantSince(Fixtures::at('2020-01-01 00:00:00')),
             self::snapshot($states),
@@ -144,7 +146,7 @@ final class PresenceContributorsTest extends TestCase
         $broken = [self::state('binary_sensor.living_presence', 'unavailable', '2026-10-26 06:45:00'), self::state('sensor.tv_power', 'unknown', '2026-10-26 07:15:00')];
         $seed = RoomFacts::none()->withRoomVacantSince(Fixtures::at('2020-01-01 00:00:00'));
 
-        $contributor = new RoomVacancyContributor(new PresenceActivityTracker());
+        $contributor = new RoomVacancyContributor(new PresenceActivityTracker(), new RoomOccupancyTracker());
 
         self::assertEquals(Fixtures::at('2026-10-26 07:15:00'), $contributor->contribute($room, $seed, self::snapshot($vacant))->roomVacantSince);
         self::assertNull($contributor->contribute($room, $seed, self::snapshot($watching))->roomVacantSince);
@@ -159,7 +161,7 @@ final class PresenceContributorsTest extends TestCase
             new PresenceSignal(new EntityId('sensor.tv_power'), PresenceSignalKind::Above, 10.0),
             new PresenceSignal(new EntityId('sensor.phone_area'), PresenceSignalKind::Equals, null, 'Salon'),
         ], [], 600, 120, 1800);
-        $contributor = new RoomVacancyContributor(new PresenceActivityTracker());
+        $contributor = new RoomVacancyContributor(new PresenceActivityTracker(), new RoomOccupancyTracker());
 
         // Watching TV in the Salon.
         self::assertNull(self::vacantSince($contributor, $room, [self::state('sensor.tv_power', '80', '2026-10-26 06:00:00'), self::state('sensor.phone_area', 'Salon', '2026-10-26 05:00:00')]));
@@ -181,7 +183,7 @@ final class PresenceContributorsTest extends TestCase
         $room = new RoomConfiguration(new RoomId('living'), 'Living', [Fixtures::device()], Fixtures::temperatures(), null, null, null, [], [], 600, 120, 1800);
         $facts = RoomFacts::none();
 
-        self::assertSame($facts, (new RoomVacancyContributor(new PresenceActivityTracker()))->contribute($room, $facts, self::snapshot([])));
+        self::assertSame($facts, (new RoomVacancyContributor(new PresenceActivityTracker(), new RoomOccupancyTracker()))->contribute($room, $facts, self::snapshot([])));
     }
 
     public function testTheVacationComesFromTheConfiguration(): void

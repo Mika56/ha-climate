@@ -260,6 +260,8 @@
     "editSchedules": "Modifier les plannings",
     "delays": "Délais et réactions",
     "vacancyDelay": "Pièce inoccupée → Éco après",
+    "minimumPresence": "Pièce inoccupée → réagir après une présence de",
+    "minimumPresenceHint": "0\u00a0: réaction immédiate. Sinon, un passage plus court ne relance pas le chauffage ou la climatisation d’une pièce en retrait.",
     "windowCutDelay": "Fenêtre ouverte → coupure après",
     "windowNotifyDelay": "Fenêtre toujours ouverte → notification après",
     "preheat": "Préchauffage et pré-refroidissement",
