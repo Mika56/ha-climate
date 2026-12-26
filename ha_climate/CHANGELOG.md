@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - **Minimum presence**: a new optional delay per room (in *Delays and reactions*). A room set back because it is
   vacant only reacts to a presence that lasts at least that long, so walking through it no longer starts the
