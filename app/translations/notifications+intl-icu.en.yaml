@@ -18,6 +18,14 @@ sensor_unavailable:
     message: >-
         {entity} ({rooms}) is {state, select, unknown {unknown} other {unavailable}}.
         The room keeps being driven with what is known.
+boost_departure:
+    title: 'Boost running in an empty room'
+    message: >-
+        {room}: the room has been empty since {since} and its boost runs until {until}.
+        Without an answer, the boost goes on.
+    actions:
+        keep: 'Keep the boost'
+        end: 'Back to the schedule'
 test:
     title: 'HA Climate test'
     message: 'This is a test notification from HA Climate. If you can read it, notifications work.'

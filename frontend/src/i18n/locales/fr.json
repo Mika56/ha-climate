@@ -260,6 +260,15 @@
     "editSchedules": "Modifier les plannings",
     "delays": "Délais et réactions",
     "vacancyDelay": "Pièce inoccupée → Éco après",
+    "minimumPresence": "Pièce inoccupée → réagir après une présence de",
+    "minimumPresenceHint": "0\u00a0: réaction immédiate. Sinon, un passage plus court ne relance pas le chauffage ou la climatisation d’une pièce en retrait.",
+    "boostOnDeparture": "Départ de la pièce pendant un boost",
+    "boostChoices": {
+      "keep": "Maintenir le boost",
+      "end": "Arrêter le boost",
+      "ask": "Demander par notification"
+    },
+    "boostAskHint": "La notification propose de maintenir le boost ou de revenir au planning. Il faut l’application mobile Home Assistant parmi les destinataires. Sans réponse, le boost continue.",
     "windowCutDelay": "Fenêtre ouverte → coupure après",
     "windowNotifyDelay": "Fenêtre toujours ouverte → notification après",
     "preheat": "Préchauffage et pré-refroidissement",
@@ -403,6 +412,11 @@
         "title": "Capteur indisponible",
         "desc": "Un capteur utilisé par une pièce passe en indisponible ou inconnu.",
         "example": "Chambre parentale\u00a0: sensor.chambre_parentale_temperature est indisponible depuis 14:02."
+      },
+      "boost_departure": {
+        "title": "Départ pendant un boost",
+        "desc": "Une pièce réglée sur «\u00a0Demander par notification\u00a0» s’est vidée pendant un boost.",
+        "example": "Salon\u00a0: la pièce est inoccupée depuis 14:02 et son boost est en cours jusqu’à 16:00."
       }
     }
   },

@@ -17,6 +17,7 @@ use App\Application\Port\HomeAssistant\CommandFailedException;
 use App\Application\Port\HomeAssistant\CommandTimeoutException;
 use App\Application\Port\HomeAssistant\ConnectionLostException;
 use App\Application\Port\HomeAssistant\HomeAssistantConfig;
+use App\Application\Port\HomeAssistant\HomeAssistantEvent;
 use App\Application\Port\HomeAssistant\HomeAssistantException;
 use App\Application\Port\HomeAssistant\HomeAssistantGatewayInterface;
 use App\Application\Port\HomeAssistant\ServiceCallResult;
@@ -54,10 +55,10 @@ final class AmpHomeAssistantGateway implements HomeAssistantGatewayInterface
     /** @var Future<mixed>|null */
     private ?Future $reconnecting = null;
 
-    /** @var array<int, EntitySubscription> by spl_object_id */
+    /** @var array<int, EntitySubscription|EventSubscription> by spl_object_id */
     private array $subscriptions = [];
 
-    /** @var array<int, EntitySubscription> by WebSocket message id of the live subscription */
+    /** @var array<int, EntitySubscription|EventSubscription> by WebSocket message id of the live subscription */
     private array $subscriptionsByWsId = [];
 
     /** @var list<\Closure(): void> */
@@ -146,19 +147,12 @@ final class AmpHomeAssistantGateway implements HomeAssistantGatewayInterface
             throw new \InvalidArgumentException('At least one entity id is required to subscribe.');
         }
 
-        $subscription = new EntitySubscription($entityIds, $listener, $this->detach(...), $this->logger);
-        $this->subscriptions[spl_object_id($subscription)] = $subscription;
+        return $this->subscribe(new EntitySubscription($entityIds, $listener, $this->detach(...), $this->logger));
+    }
 
-        try {
-            $this->startSubscription($subscription);
-        } catch (\Throwable $e) {
-            unset($this->subscriptions[spl_object_id($subscription)]);
-            $subscription->deactivate();
-
-            throw $e;
-        }
-
-        return $subscription;
+    public function subscribeEvents(string $eventType, \Closure $listener): SubscriptionInterface
+    {
+        return $this->subscribe(new EventSubscription($eventType, $listener, $this->detach(...), $this->logger));
     }
 
     public function callService(string $domain, string $service, array $serviceData = [], array $target = []): ServiceCallResult
@@ -355,6 +349,16 @@ final class AmpHomeAssistantGateway implements HomeAssistantGatewayInterface
             return;
         }
 
+        if ($subscription instanceof EventSubscription) {
+            $subscription->dispatch([new HomeAssistantEvent(
+                Payload::string($event, 'event_type'),
+                Payload::optionalMap($event, 'data'),
+                Payload::optionalString(Payload::optionalMap($event, 'context'), 'user_id'),
+            )]);
+
+            return;
+        }
+
         $update = $this->decoder->decode($event, $subscription->cache, $subscription->awaitingInitial);
         $subscription->awaitingInitial = false;
         $subscription->cache = $update->cache;
@@ -487,21 +491,33 @@ final class AmpHomeAssistantGateway implements HomeAssistantGatewayInterface
         }
     }
 
-    private function startSubscription(EntitySubscription $subscription): void
+    private function subscribe(EntitySubscription|EventSubscription $subscription): SubscriptionInterface
+    {
+        $this->subscriptions[spl_object_id($subscription)] = $subscription;
+
+        try {
+            $this->startSubscription($subscription);
+        } catch (\Throwable $e) {
+            unset($this->subscriptions[spl_object_id($subscription)]);
+            $subscription->deactivate();
+
+            throw $e;
+        }
+
+        return $subscription;
+    }
+
+    private function startSubscription(EntitySubscription|EventSubscription $subscription): void
     {
         $connection = $this->requireConnection();
         $id = $this->requests->nextId();
         $subscription->wsId = $id;
-        $subscription->awaitingInitial = true;
+        $subscription->starting();
         // Registered before sending: Home Assistant may emit the initial event right after the result.
         $this->subscriptionsByWsId[$id] = $subscription;
 
         try {
-            $this->send($connection, $id, [
-                'id' => $id,
-                'type' => 'subscribe_entities',
-                'entity_ids' => $subscription->entityIds,
-            ], null);
+            $this->send($connection, $id, ['id' => $id] + $subscription->command(), null);
         } catch (\Throwable $e) {
             unset($this->subscriptionsByWsId[$id]);
             $subscription->wsId = null;
@@ -510,7 +526,12 @@ final class AmpHomeAssistantGateway implements HomeAssistantGatewayInterface
         }
     }
 
-    private function detach(EntitySubscription $subscription): void
+    /**
+     * @template T of object
+     *
+     * @param LiveSubscription<T> $subscription
+     */
+    private function detach(LiveSubscription $subscription): void
     {
         unset($this->subscriptions[spl_object_id($subscription)]);
 

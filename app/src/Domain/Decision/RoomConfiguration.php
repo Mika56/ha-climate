@@ -8,6 +8,7 @@ use App\Domain\Climate\HvacMode;
 use App\Domain\Device\Device;
 use App\Domain\Exception\InvalidValueException;
 use App\Domain\HomeAssistant\EntityId;
+use App\Domain\Room\BoostOnDeparture;
 use App\Domain\Room\PresenceSignal;
 use App\Domain\Room\PresetTemperatures;
 use App\Domain\Room\RoomId;
@@ -38,12 +39,14 @@ final readonly class RoomConfiguration
         public int $windowNotifyDelay,
         public bool $preheatEnabled = false,
         public int $preheatMaxMinutes = 120,
+        public int $minimumPresence = 0,
+        public BoostOnDeparture $boostOnDeparture = BoostOnDeparture::Keep,
     ) {
         if ('' === trim($name)) {
             throw new InvalidValueException('Room name must not be empty.');
         }
 
-        if ($vacancyDelay < 0 || $windowCutDelay < 0 || $windowNotifyDelay < 0) {
+        if ($vacancyDelay < 0 || $windowCutDelay < 0 || $windowNotifyDelay < 0 || $minimumPresence < 0) {
             throw new InvalidValueException('Room delays must not be negative.');
         }
 

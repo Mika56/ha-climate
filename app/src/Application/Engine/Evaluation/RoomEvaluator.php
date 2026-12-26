@@ -11,6 +11,7 @@ use App\Application\Engine\Command\CommandExecutor;
 use App\Application\Engine\EngineSnapshot;
 use App\Application\Engine\EngineSnapshotFactory;
 use App\Application\Engine\Facts\RoomFactsBuilder;
+use App\Application\Engine\Override\BoostDepartureHandler;
 use App\Application\Engine\State\TimeAnchorResolver;
 use App\Application\Engine\Timer\TimerScheduler;
 use App\Domain\Decision\Decision;
@@ -47,6 +48,7 @@ final class RoomEvaluator
         private readonly TimerScheduler $timers,
         private readonly LoggerInterface $logger,
         private readonly RoomAlertsProvider $alerts,
+        private readonly BoostDepartureHandler $boostDepartures,
     ) {
         $this->mutex = new LocalMutex();
     }
@@ -92,7 +94,7 @@ final class RoomEvaluator
     {
         $season = $snapshot->configuration->season;
         $schedule = $snapshot->configuration->scheduleFor($room, $season->activeHvacMode());
-        $facts = $this->factsBuilder->build($room, $snapshot);
+        $facts = $this->boostDepartures->endIfDeparted($room, $this->factsBuilder->build($room, $snapshot), $snapshot);
 
         $decision = $this->resolver->resolve(new RoomEvaluationContext(
             $snapshot->now,
@@ -109,6 +111,7 @@ final class RoomEvaluator
         $this->executor->execute($room, $decision, $snapshot, $trigger);
         $this->publisher->publish($this->statusFactory->create($room, $decision, $facts, $snapshot, $this->alerts->forRoom($room->id, $snapshot->now->getTimezone())));
         $this->armNextBoundary($room, $schedule, $decision, $snapshot);
+        $this->boostDepartures->askIfDeparted($room, $facts, $decision, $snapshot);
     }
 
     /**

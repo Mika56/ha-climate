@@ -143,6 +143,8 @@ final readonly class ConfigurationLoader
             $room->getWindowNotifyDelaySeconds(),
             $room->isPreheatEnabled(),
             $room->getPreheatMaxMinutes(),
+            $room->getMinimumPresenceSeconds(),
+            $room->getBoostOnDeparture(),
         );
     }
 

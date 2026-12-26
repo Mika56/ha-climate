@@ -1,4 +1,5 @@
 import type {
+  BoostOnDeparture,
   DeviceRole,
   PresenceSignal,
   PresenceSignalKind,
@@ -16,6 +17,8 @@ export interface RoomForm {
   presenceSignals: PresenceSignal[]
   openings: string[]
   vacancyDelayMinutes: number
+  minimumPresenceMinutes: number
+  boostOnDeparture: BoostOnDeparture
   windowCutDelayMinutes: number
   windowNotifyDelayMinutes: number
   preheatEnabled: boolean
@@ -36,6 +39,7 @@ export interface DeviceForm {
 
 export const ROOM_DEFAULTS = {
   vacancyDelaySeconds: 1200,
+  minimumPresenceSeconds: 0,
   windowCutDelaySeconds: 120,
   windowNotifyDelaySeconds: 1800,
   preheatMaxMinutes: 120,
@@ -79,6 +83,8 @@ export function emptyRoomForm(presetKeys: string[]): RoomForm {
     presenceSignals: [],
     openings: [],
     vacancyDelayMinutes: toMinutes(ROOM_DEFAULTS.vacancyDelaySeconds),
+    minimumPresenceMinutes: toMinutes(ROOM_DEFAULTS.minimumPresenceSeconds),
+    boostOnDeparture: 'keep',
     windowCutDelayMinutes: toMinutes(ROOM_DEFAULTS.windowCutDelaySeconds),
     windowNotifyDelayMinutes: toMinutes(ROOM_DEFAULTS.windowNotifyDelaySeconds),
     preheatEnabled: true,
@@ -98,6 +104,8 @@ export function toRoomForm(room: Room, presetKeys: string[]): RoomForm {
     presenceSignals: room.presenceSignals.map(normalizeSignal),
     openings: [...room.openings],
     vacancyDelayMinutes: toMinutes(room.vacancyDelaySeconds),
+    minimumPresenceMinutes: toMinutes(room.minimumPresenceSeconds),
+    boostOnDeparture: room.boostOnDeparture ?? 'keep',
     windowCutDelayMinutes: toMinutes(room.windowCutDelaySeconds),
     windowNotifyDelayMinutes: toMinutes(room.windowNotifyDelaySeconds),
     preheatEnabled: room.preheatEnabled,
@@ -123,6 +131,8 @@ export function fromRoomForm(form: RoomForm): RoomInput {
     presenceSignals: form.presenceSignals.map(normalizeSignal),
     openings: form.openings,
     vacancyDelaySeconds: toSeconds(form.vacancyDelayMinutes),
+    minimumPresenceSeconds: toSeconds(form.minimumPresenceMinutes),
+    boostOnDeparture: form.boostOnDeparture,
     windowCutDelaySeconds: toSeconds(form.windowCutDelayMinutes),
     windowNotifyDelaySeconds: toSeconds(form.windowNotifyDelayMinutes),
     preheatEnabled: form.preheatEnabled,

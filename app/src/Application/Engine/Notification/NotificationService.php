@@ -41,10 +41,11 @@ final readonly class NotificationService
 
     /**
      * @param array<string, scalar|null> $params the values of the type's message (see translations/notifications+intl-icu.*.yaml)
+     * @param array<string, mixed>       $data   what is specific to the platform of the destinations (`data` of the service: buttons, tag...)
      *
      * @return bool whether at least one destination received the notification
      */
-    public function notify(NotificationType $type, array $params, ?RoomId $room = null): bool
+    public function notify(NotificationType $type, array $params, ?RoomId $room = null, array $data = []): bool
     {
         if ($this->configuration->isPaused()) {
             return false;
@@ -60,7 +61,7 @@ final readonly class NotificationService
             return false;
         }
 
-        [$delivered] = $this->deliver($targets, $type->value, $this->texts->title($type, $params), $this->texts->message($type, $params), $room);
+        [$delivered] = $this->deliver($targets, $type->value, $this->texts->title($type, $params), $this->texts->message($type, $params), $room, $data);
 
         return $delivered > 0;
     }
@@ -84,17 +85,23 @@ final readonly class NotificationService
 
     /**
      * @param list<NotificationTarget> $targets
+     * @param array<string, mixed>     $data
      *
      * @return array{int, int} how many destinations received the notification, and how many failed
      */
-    private function deliver(array $targets, string $type, string $title, string $message, ?RoomId $room): array
+    private function deliver(array $targets, string $type, string $title, string $message, ?RoomId $room, array $data = []): array
     {
+        $serviceData = ['title' => $title, 'message' => $message];
+        if ([] !== $data) {
+            $serviceData['data'] = $data;
+        }
+
         $delivered = 0;
         $failed = 0;
         foreach ($targets as $target) {
             $service = $target->getService();
             try {
-                $this->gateway->callService('notify', substr($service, \strlen('notify.')), ['title' => $title, 'message' => $message]);
+                $this->gateway->callService('notify', substr($service, \strlen('notify.')), $serviceData);
             } catch (HomeAssistantException $e) {
                 $this->logger->error('Notification {type} to {service} failed: {message}', ['type' => $type, 'service' => $service, 'message' => $e->getMessage()]);
                 $this->audit->log(ActorType::System, 'notification', 'audit.notification.failed', [

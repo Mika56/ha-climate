@@ -51,6 +51,8 @@ final readonly class RoomNormalizer
             'presenceSignals' => $this->presenceSignals($room),
             'openings' => $room->getOpenings(),
             'vacancyDelaySeconds' => $room->getVacancyDelaySeconds(),
+            'minimumPresenceSeconds' => $room->getMinimumPresenceSeconds(),
+            'boostOnDeparture' => $room->getBoostOnDeparture()->value,
             'windowCutDelaySeconds' => $room->getWindowCutDelaySeconds(),
             'windowNotifyDelaySeconds' => $room->getWindowNotifyDelaySeconds(),
             'preheatEnabled' => $room->isPreheatEnabled(),

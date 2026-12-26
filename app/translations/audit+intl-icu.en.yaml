@@ -117,6 +117,8 @@ audit:
             {mode, select,
             cool {Boost: target lowered by {delta, number} °C until {until}}
             other {Boost: target raised by {delta, number} °C until {until}}}
+        boost_ended_vacant: 'The boost ended: room empty since {since}'
+        boost_kept: 'Boost kept although the room is empty'
         manual_started: >-
             {mode, select,
             off {Manual setting kept: switched off until {until}}

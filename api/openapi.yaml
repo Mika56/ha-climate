@@ -944,6 +944,14 @@ components:
         heatOff: { type: boolean, default: false, description: The room is off while this preset applies in heating. }
         coolOff: { type: boolean, default: false, description: The room is off while this preset applies in cooling. }
 
+    BoostOnDeparture:
+      type: string
+      enum: [keep, end, ask]
+      default: keep
+      description: >
+        What happens to a boost when the room becomes vacant while it runs: `keep` lets it go on, `end` ends it, `ask`
+        sends the boost_departure notification with a button for each choice (it goes on without an answer).
+
     RoomInput:
       type: object
       required: [name, temperatureSensor, devices, presetTemperatures]
@@ -964,6 +972,15 @@ components:
           items: { $ref: '#/components/schemas/EntityId' }
           default: []
         vacancyDelaySeconds: { type: integer, minimum: 0, maximum: 86400, default: 1200 }
+        minimumPresenceSeconds:
+          description: >
+            How long a presence must last, without interruption, before a room vacant longer than its vacancy delay
+            becomes occupied again. 0 reacts at once.
+          type: integer
+          minimum: 0
+          maximum: 3600
+          default: 0
+        boostOnDeparture: { $ref: '#/components/schemas/BoostOnDeparture' }
         windowCutDelaySeconds: { type: integer, minimum: 0, maximum: 3600, default: 120 }
         windowNotifyDelaySeconds: { type: integer, minimum: 0, maximum: 86400, default: 1800 }
         preheatEnabled: { type: boolean, default: true }
@@ -1149,7 +1166,7 @@ components:
             type: object
             required: [type, enabled, delaySeconds, persistentNotification]
             properties:
-              type: { type: string, enum: [window_open, setpoint_not_applicable, device_unresponsive, sensor_unavailable] }
+              type: { type: string, enum: [window_open, setpoint_not_applicable, device_unresponsive, sensor_unavailable, boost_departure] }
               enabled: { type: boolean }
               delaySeconds: { type: ['integer', 'null'], minimum: 0, maximum: 86400, description: Only used by device_unresponsive. }
               persistentNotification: { type: boolean, description: Only used by sensor_unavailable. }

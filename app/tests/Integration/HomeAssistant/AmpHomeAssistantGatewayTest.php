@@ -14,6 +14,7 @@ use App\Application\Port\HomeAssistant\EntityRegistryEntry;
 use App\Application\Port\HomeAssistant\EntityState;
 use App\Application\Port\HomeAssistant\EntityStateChange;
 use App\Application\Port\HomeAssistant\HomeAssistantConfig;
+use App\Application\Port\HomeAssistant\HomeAssistantEvent;
 use App\Application\Port\HomeAssistant\ServiceCallResult;
 use App\Application\Port\HomeAssistant\ServiceDescription;
 use App\Application\Port\HomeAssistant\StateContext;
@@ -22,6 +23,8 @@ use App\Infrastructure\HomeAssistant\CompressedStateDecoder;
 use App\Infrastructure\HomeAssistant\ConnectionSettings;
 use App\Infrastructure\HomeAssistant\DecodedStateUpdate;
 use App\Infrastructure\HomeAssistant\EntitySubscription;
+use App\Infrastructure\HomeAssistant\EventSubscription;
+use App\Infrastructure\HomeAssistant\LiveSubscription;
 use App\Infrastructure\HomeAssistant\Payload;
 use App\Infrastructure\HomeAssistant\PendingRequests;
 use App\Infrastructure\HomeAssistant\ReconnectBackoff;
@@ -36,6 +39,9 @@ use function Amp\Future\await;
 
 #[CoversClass(AmpHomeAssistantGateway::class)]
 #[CoversClass(EntitySubscription::class)]
+#[CoversClass(EventSubscription::class)]
+#[CoversClass(LiveSubscription::class)]
+#[CoversClass(HomeAssistantEvent::class)]
 #[UsesClass(CommandFailedException::class)]
 #[UsesClass(CompressedStateDecoder::class)]
 #[UsesClass(ConnectionSettings::class)]
@@ -390,6 +396,36 @@ final class AmpHomeAssistantGatewayTest extends TestCase
         self::assertSame('2', $changes[2]->old?->state);
         self::assertSame('3', $changes[2]->new?->state);
         self::assertSame('fr', $gateway->getConfig()->language);
+    }
+
+    public function testEventsAreDeliveredAlsoAfterAReconnection(): void
+    {
+        $gateway = $this->connected();
+        $back = 0;
+        $gateway->onReconnected(static function () use (&$back): void {
+            ++$back;
+        });
+        $events = [];
+        $gateway->subscribeEvents('some_event', static function (HomeAssistantEvent $event) use (&$events): void {
+            $events[] = $event;
+            throw new \RuntimeException('A failing listener keeps its subscription.');
+        });
+        self::assertSame('some_event', $this->server->commandsOfType('subscribe_events')[0]['event_type']);
+
+        $this->server->pushEvent(['event_type' => 'some_event', 'data' => ['action' => 'A'], 'context' => ['id' => 'c', 'user_id' => 'u1']]);
+        $this->waitUntil(static function () use (&$events): bool {
+            return 1 === \count($events);
+        }, 'the first event');
+        $this->server->dropClients();
+        $this->waitUntil(static function () use (&$back): bool {
+            return 1 === $back;
+        }, 'the reconnection');
+        $this->server->pushEvent(['event_type' => 'some_event', 'data' => ['action' => 'B']]);
+        $this->waitUntil(static function () use (&$events): bool {
+            return 2 === \count($events);
+        }, 'the second event');
+
+        self::assertEquals([new HomeAssistantEvent('some_event', ['action' => 'A'], 'u1'), new HomeAssistantEvent('some_event', ['action' => 'B'])], $events);
     }
 
     public function testPendingRequestsFailWhenTheConnectionDrops(): void

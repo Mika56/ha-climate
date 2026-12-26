@@ -217,6 +217,7 @@ final class RoomApiTest extends ApiTestCase
     {
         $body = self::roomBody('', 'Not an entity', [
             'vacancyDelaySeconds' => -1,
+            'minimumPresenceSeconds' => 3601,
             'devices' => [['entityId' => 'climate.a', 'role' => 'reversible', 'minOnSeconds' => 9000], ['entityId' => 'no', 'role' => 'heating']],
             'presetTemperatures' => [['preset' => 'comfort', 'heat' => 99.0]],
             'openings' => ['bad'],
@@ -224,13 +225,13 @@ final class RoomApiTest extends ApiTestCase
 
         $response = $this->call('createRoom', 'POST', '/api/rooms', $body);
 
-        $response->assertViolation('name')->assertViolation('vacancyDelaySeconds')->assertViolation('devices[0].minOnSeconds')
+        $response->assertViolation('name')->assertViolation('vacancyDelaySeconds')->assertViolation('minimumPresenceSeconds')->assertViolation('devices[0].minOnSeconds')
             ->assertViolation('devices[1].entityId')->assertViolation('presetTemperatures[0].heat')->assertViolation('openings[0]');
         self::assertNotSame('', $response->data()->at('violations.0.message')->text());
         self::assertSame([], $this->em()->getRepository(Room::class)->findAll());
 
-        $wrongTypes = $this->call('createRoom', 'POST', '/api/rooms', self::roomBody('A', 'climate.a', ['devices' => [['entityId' => 'climate.a', 'role' => 'toaster']], 'vacancyDelaySeconds' => 'soon']));
-        $wrongTypes->assertViolation('devices[0].role')->assertViolation('vacancyDelaySeconds');
+        $wrongTypes = $this->call('createRoom', 'POST', '/api/rooms', self::roomBody('A', 'climate.a', ['devices' => [['entityId' => 'climate.a', 'role' => 'toaster']], 'boostOnDeparture' => 'explode', 'vacancyDelaySeconds' => 'soon']));
+        $wrongTypes->assertViolation('devices[0].role')->assertViolation('boostOnDeparture')->assertViolation('vacancyDelaySeconds');
     }
 
     public function testPresenceSignalsAreCheckedKindByKind(): void

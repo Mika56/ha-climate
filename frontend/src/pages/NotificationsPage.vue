@@ -35,6 +35,7 @@ const TONES: Record<TypeForm['type'], string> = {
   setpoint_not_applicable: 'tone-warn',
   device_unresponsive: 'tone-error',
   sensor_unavailable: 'tone-error',
+  boost_departure: 'tone-info',
 }
 
 const { t } = useI18n()

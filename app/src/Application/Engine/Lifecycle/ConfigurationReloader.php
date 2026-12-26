@@ -8,6 +8,7 @@ use App\Application\Engine\Audit\AuditLogger;
 use App\Application\Engine\Configuration\ConfigurationRepository;
 use App\Application\Engine\Evaluation\RoomEvaluator;
 use App\Application\Engine\Facts\PresenceActivityTracker;
+use App\Application\Engine\Facts\RoomOccupancyTracker;
 use App\Application\Engine\State\EntityRoomIndex;
 use App\Application\Engine\State\StateStore;
 use App\Application\Engine\State\StateSynchronizer;
@@ -31,6 +32,7 @@ final readonly class ConfigurationReloader
         private EntityRoomIndex $index,
         private StateStore $states,
         private PresenceActivityTracker $presence,
+        private RoomOccupancyTracker $occupancy,
         private StateSynchronizer $synchronizer,
         private SubscriptionManager $subscriptions,
         private RoomEvaluator $evaluator,
@@ -49,6 +51,7 @@ final readonly class ConfigurationReloader
         $this->index->rebuild($configuration);
         $this->states->retain($this->index->entityIds());
         $this->presence->retain($configuration);
+        $this->occupancy->retain($configuration);
         try {
             $this->synchronizer->loadMissing();
             $this->subscriptions->refresh();

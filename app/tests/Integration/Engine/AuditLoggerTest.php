@@ -327,6 +327,8 @@ final class AuditLoggerTest extends EngineTestCase
         yield 'alert resolved' => ['audit.alert.resolved', ['key' => 'entity.sensor.living_temperature', 'type' => 'entity_unavailable']];
         yield 'notification sent' => ['audit.notification.sent', ['type' => 'window_open', 'target' => 'notify.mobile_app_phone']];
         yield 'notification failed' => ['audit.notification.failed', ['type' => 'window_open', 'target' => 'notify.mobile_app_phone', 'error' => 'boom']];
+        yield 'boost ended in a vacant room' => ['audit.override.boost_ended_vacant', ['since' => '2026-10-26T06:00:00+01:00']];
+        yield 'boost kept' => ['audit.override.boost_kept', []];
         yield 'boost cooling' => ['audit.override.boost_started', ['mode' => 'cool', 'delta' => 1.5, 'until' => '2026-10-26T09:00:00+01:00']];
         yield 'boost heating' => ['audit.override.boost_started', ['mode' => 'heat', 'delta' => 1.5, 'until' => '2026-10-26T09:00:00+01:00']];
         yield 'manual off' => ['audit.override.manual_started', ['mode' => 'off', 'until' => '2026-10-26T10:00:00+01:00']];

@@ -47,6 +47,7 @@ export function validateRoom(input: RoomInput): Violation[] {
     if (value !== undefined && (value < min || value > max)) v.push(outOfRange(path, min, max))
   }
   bound('vacancyDelaySeconds', input.vacancyDelaySeconds, 0, 86400)
+  bound('minimumPresenceSeconds', input.minimumPresenceSeconds, 0, 3600)
   bound('windowCutDelaySeconds', input.windowCutDelaySeconds, 0, 3600)
   bound('windowNotifyDelaySeconds', input.windowNotifyDelaySeconds, 0, 86400)
   bound('preheatMaxMinutes', input.preheatMaxMinutes, 0, 720)

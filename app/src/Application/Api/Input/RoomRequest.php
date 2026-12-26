@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Api\Input;
 
+use App\Domain\Room\BoostOnDeparture;
 use App\Domain\Room\PresenceSignalKind;
 use App\Infrastructure\Persistence\Entity\Room;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -36,6 +37,9 @@ final readonly class RoomRequest
         public array $openings = [],
         #[Assert\Range(min: 0, max: 86400)]
         public int $vacancyDelaySeconds = 1200,
+        #[Assert\Range(min: 0, max: 3600)]
+        public int $minimumPresenceSeconds = 0,
+        public BoostOnDeparture $boostOnDeparture = BoostOnDeparture::Keep,
         #[Assert\Range(min: 0, max: 3600)]
         public int $windowCutDelaySeconds = 120,
         #[Assert\Range(min: 0, max: 86400)]

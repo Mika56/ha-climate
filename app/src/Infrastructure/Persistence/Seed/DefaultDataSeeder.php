@@ -80,6 +80,7 @@ final readonly class DefaultDataSeeder
             new NotificationTypeSetting(NotificationType::SetpointNotApplicable, true, null, false),
             new NotificationTypeSetting(NotificationType::DeviceUnresponsive, true, 300, true),
             new NotificationTypeSetting(NotificationType::SensorUnavailable, true, 600, true),
+            new NotificationTypeSetting(NotificationType::BoostDeparture, true, null, false),
         ];
     }
 }

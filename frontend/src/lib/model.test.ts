@@ -69,10 +69,12 @@ describe('room form', () => {
     const form = emptyRoomForm(keys)
     form.name = '  Garage '
     form.vacancyDelayMinutes = 1.5
+    form.minimumPresenceMinutes = 2.5
     form.devices.push({ ...emptyDevice('climate.x'), minOnMinutes: 0.5 })
     const input = fromRoomForm(form)
     expect(input.name).toBe('Garage')
     expect(input.vacancyDelaySeconds).toBe(90)
+    expect(input.minimumPresenceSeconds).toBe(150)
     expect(input.devices[0]).toMatchObject({ minOnSeconds: 30, role: 'heating' })
   })
 
@@ -80,6 +82,7 @@ describe('room form', () => {
     const form = emptyRoomForm(['comfort'])
     expect(form).toMatchObject({
       vacancyDelayMinutes: 20,
+      minimumPresenceMinutes: 0,
       windowCutDelayMinutes: 2,
       windowNotifyDelayMinutes: 30,
       preheatEnabled: true,

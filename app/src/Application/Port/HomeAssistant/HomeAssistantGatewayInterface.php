@@ -53,6 +53,18 @@ interface HomeAssistantGatewayInterface
     public function subscribeEntities(array $entityIds, \Closure $listener): SubscriptionInterface;
 
     /**
+     * Subscribes to one type of event of the event bus (WS command `subscribe_events`).
+     *
+     * The subscription is re-established after a reconnection; events fired in between are missed. Listeners
+     * are called like those of {@see subscribeEntities()}.
+     *
+     * @param \Closure(HomeAssistantEvent): void $listener
+     *
+     * @throws HomeAssistantException
+     */
+    public function subscribeEvents(string $eventType, \Closure $listener): SubscriptionInterface;
+
+    /**
      * @param array<string, mixed> $serviceData
      * @param array<string, mixed> $target
      *

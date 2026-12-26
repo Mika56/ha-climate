@@ -160,6 +160,34 @@ final class PresenceVacationPreheatScenarioTest extends EngineTestCase
         self::assertSame(['temperature' => 21.0, 'hvac_mode' => 'heat'], $this->homeAssistant()->serviceCalls()[0]->serviceData);
     }
 
+    public function testAShortVisitDoesNotWarmAVacantRoomButALongerPresenceDoes(): void
+    {
+        $this->setSeason(Season::Winter);
+        $room = $this->createRoom();
+        $room->configureDelays(600, 120, 1800, 180);
+        $this->em()->flush();
+        $this->seedDevice(mode: 'heat', target: 21.0);
+        $this->seedSensor();
+        $this->homeAssistant()->seedState(self::PRESENCE, 'on');
+        $this->startEngine();
+        $this->homeAssistant()->pushStateChange(self::PRESENCE, 'off');
+        $this->timers()->advance(600);
+        $this->deviceAppliesCommand($this->homeAssistant()->serviceCalls()[0]);
+        $this->homeAssistant()->clearServiceCalls();
+
+        $this->homeAssistant()->pushStateChange(self::PRESENCE, 'on');
+        $this->timers()->advance(60);
+        $this->homeAssistant()->pushStateChange(self::PRESENCE, 'off');
+        $this->timers()->advance(600);
+        self::assertSame([], $this->homeAssistant()->serviceCalls());
+
+        $this->homeAssistant()->pushStateChange(self::PRESENCE, 'on');
+        $this->timers()->advance(179);
+        self::assertSame([], $this->homeAssistant()->serviceCalls());
+        $this->timers()->advance(1);
+        self::assertSame(['temperature' => 21.0, 'hvac_mode' => 'heat'], $this->homeAssistant()->serviceCalls()[0]->serviceData);
+    }
+
     public function testDuringAVacationTheRoomIsOffThenTheScheduleRestartsBeforeTheReturn(): void
     {
         $this->setSeason(Season::Winter);

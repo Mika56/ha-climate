@@ -67,7 +67,7 @@ final class RoomAggregateTest extends PersistenceTestCase
         $room = new Room('Living room', 3);
         $room->linkToArea('living_room');
         $room->configureSensors('sensor.living_temp', [new PresenceSignal(new EntityId('binary_sensor.living_presence'), PresenceSignalKind::Active), new PresenceSignal(new EntityId('sensor.tv_power'), PresenceSignalKind::Above, 10.0)], ['binary_sensor.window', 'binary_sensor.door', 'binary_sensor.window']);
-        $room->configureDelays(600, 90, 1200);
+        $room->configureDelays(600, 90, 1200, 180);
         $room->configurePreheat(true, 45);
         $this->persistAndClear($room);
 
@@ -79,6 +79,7 @@ final class RoomAggregateTest extends PersistenceTestCase
         self::assertEquals([new PresenceSignal(new EntityId('binary_sensor.living_presence'), PresenceSignalKind::Active), new PresenceSignal(new EntityId('sensor.tv_power'), PresenceSignalKind::Above, 10.0)], $loaded->getPresenceSignals());
         self::assertSame(['binary_sensor.window', 'binary_sensor.door'], $loaded->getOpenings());
         self::assertSame(600, $loaded->getVacancyDelaySeconds());
+        self::assertSame(180, $loaded->getMinimumPresenceSeconds());
         self::assertSame(90, $loaded->getWindowCutDelaySeconds());
         self::assertSame(1200, $loaded->getWindowNotifyDelaySeconds());
         self::assertTrue($loaded->isPreheatEnabled());
