@@ -7,7 +7,7 @@ namespace App\Application\Engine\Override;
 use App\Application\Engine\Evaluation\LiveStatusPublisher;
 use App\Application\Engine\Evaluation\RoomEvaluator;
 use App\Application\Engine\Evaluation\RoomStatus;
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Room\RoomId;
 
 /**
@@ -26,9 +26,9 @@ final readonly class OverrideCommands
     /**
      * @throws OverrideRejectedException
      */
-    public function boost(RoomId $roomId, TemperatureDelta $delta, ?int $durationMinutes, bool $untilNextSlot, string $actor): RoomStatus
+    public function boost(RoomId $roomId, Temperature $target, ?int $durationMinutes, bool $untilNextSlot, string $actor): RoomStatus
     {
-        $this->overrides->startBoost($roomId, $delta, $durationMinutes, $untilNextSlot, $actor);
+        $this->overrides->startBoost($roomId, $target, $durationMinutes, $untilNextSlot, $actor);
 
         return $this->evaluate($roomId, 'boost');
     }

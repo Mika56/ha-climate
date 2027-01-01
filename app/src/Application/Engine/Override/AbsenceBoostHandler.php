@@ -33,7 +33,7 @@ final readonly class AbsenceBoostHandler
     {
         $boost = $facts->override;
         $configuration = $snapshot->configuration;
-        if (null === $boost?->delta || !$boost->overridesAbsence
+        if (null === $boost?->target || !$boost->overridesAbsence
             || true === $configuration->vacation?->isActiveAt($snapshot->now)
             || !HouseEmptyContributor::someoneHome($configuration->trackedPersons, $snapshot->states)) {
             return $facts;
@@ -46,6 +46,6 @@ final readonly class AbsenceBoostHandler
             $this->overrides->save($stored);
         }
 
-        return $facts->withOverride(ActiveOverride::boost($boost->delta, $boost->endsAt, $boost->untilNextSlot));
+        return $facts->withOverride(ActiveOverride::boost($boost->target, $boost->endsAt, $boost->untilNextSlot));
     }
 }

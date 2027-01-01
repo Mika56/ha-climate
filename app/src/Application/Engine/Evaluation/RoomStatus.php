@@ -18,8 +18,9 @@ final readonly class RoomStatus implements \JsonSerializable
 {
     /**
      * @param list<DeviceStatus> $devices
-     * @param list<AlertView>    $alerts  the active alerts concerning the room
-     * @param bool               $paused  whether HA Climate is paused: the decision is a simulation, nothing is sent
+     * @param list<AlertView>    $alerts        the active alerts concerning the room
+     * @param Temperature|null   $comfortTarget the most demanding temperature of the presets of the room
+     * @param bool               $paused        whether HA Climate is paused: the decision is a simulation, nothing is sent
      */
     public function __construct(
         public RoomId $roomId,
@@ -32,6 +33,7 @@ final readonly class RoomStatus implements \JsonSerializable
         public RoomFacts $facts = new RoomFacts(),
         public array $alerts = [],
         public bool $paused = false,
+        public ?Temperature $comfortTarget = null,
     ) {
     }
 
@@ -69,10 +71,10 @@ final readonly class RoomStatus implements \JsonSerializable
             'roomId' => (string) $this->roomId,
             'name' => $this->name,
             'currentTemperature' => $this->currentTemperature?->toFloat(),
+            'comfortTarget' => $this->comfortTarget?->toFloat(),
             'decision' => $this->decision($this->decision->reason->params),
             'override' => null === $override ? null : [
                 'type' => $override->type->value,
-                'delta' => $override->delta?->toFloat(),
                 'target' => $override->target?->toFloat(),
                 'endsAt' => $override->endsAt?->format(\DATE_ATOM),
                 'untilNextSlot' => $override->untilNextSlot,

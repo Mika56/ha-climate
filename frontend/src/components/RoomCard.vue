@@ -74,13 +74,9 @@ const pausedHint = computed(() => (props.status.paused ? t('pause.boostDisabled'
 
 const reasonCode = computed(() => props.status.decision.reason.code.replace(/^reason\./, ''))
 
-/** What switches a room off without preventing a boost: it is how the house is warmed up before a return. */
-const ABSENCES = ['house_empty', 'vacation', 'room_vacant']
-const canBoost = computed(
-  () =>
-    !props.status.override &&
-    (props.status.decision.mode !== 'off' || ABSENCES.includes(reasonCode.value)),
-)
+/** What a boost does not override: it would have no effect for now. */
+const BEATS_BOOST = ['no_device', 'stop_signal', 'opening_open']
+const canBoost = computed(() => !props.status.override && !BEATS_BOOST.includes(reasonCode.value))
 const canStop = computed(
   () => props.status.override?.type !== 'stop' && reasonCode.value !== 'no_device',
 )
@@ -92,7 +88,7 @@ const override = computed(() => {
   const wording = {
     boost: {
       title: t('overview.boostTitle', {
-        delta: fmt.value.delta(current.delta ?? 0, mode.value === 'cool' ? '−' : '+'),
+        target: fmt.value.temperature(current.target),
       }),
       reason: 'boost',
       cancel: t('overview.cancelBoost'),
@@ -351,6 +347,8 @@ async function cancelOverride(): Promise<void> {
     <BoostPanel
       v-if="panel === 'boost' && !status.paused"
       :mode="mode"
+      :target="status.decision.target"
+      :comfort="status.comfortTarget"
       :busy="busy"
       @confirm="startBoost"
       @close="panel = null"

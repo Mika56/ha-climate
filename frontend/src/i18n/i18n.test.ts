@@ -36,7 +36,7 @@ const REASONS: Record<string, string[]> = {
   vacation: ['returnAt'],
   house_empty: ['since'],
   opening_open: ['since'],
-  boost: ['delta', 'until'],
+  boost: ['until'],
   manual_override: ['until'],
   stopped: ['until'],
   stop_signal: ['entity'],

@@ -200,7 +200,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Starts a boost (delta raises the target in heat, lowers it in cool). The actor is the ingress user. 409 with code `paused` while HA Climate is paused. */
+        /** Drives the room to a target for a while, even when its schedule keeps it off. The actor is the ingress user. 409 with code `paused` while HA Climate is paused. */
         post: operations["startBoost"];
         delete?: never;
         options?: never;
@@ -591,12 +591,12 @@ export interface components {
             /**
              * @description reason.schedule {preset, until}, reason.preheat {preset, at}, reason.no_device,
              *     reason.no_schedule, reason.no_rule, reason.vacation {returnAt}, reason.house_empty {since},
-             *     reason.opening_open {since}, reason.boost {delta, until}, reason.manual_override {until},
+             *     reason.opening_open {since}, reason.boost {until}, reason.manual_override {until},
              *     reason.stopped {until}, reason.stop_signal {entity}, reason.room_vacant {preset, since}, reason.anti_cycling_min_off, reason.anti_cycling_min_on.
              *     `reason.season_off` is no longer produced (there is no "off" season any more) but may still appear in
              *     the audit history written by earlier versions.
              *     Param conventions: instants (until, at, since, returnAt) are RFC 3339 in the HA time zone;
-             *     preset is a preset key; entity is the name of an entity; delta is the positive magnitude (its sign follows decision.mode).
+             *     preset is a preset key; entity is the name of an entity.
              */
             code: string;
             params: {
@@ -609,6 +609,8 @@ export interface components {
             /** @description true while HA Climate is paused: the decision is what would be applied, nothing is sent. */
             paused: boolean;
             currentTemperature: number | null;
+            /** @description The warmest preset temperature of the room when heating, the coolest when cooling; null when all are off. */
+            comfortTarget: number | null;
             decision: {
                 mode: components["schemas"]["HvacMode"];
                 target: number | null;
@@ -620,8 +622,7 @@ export interface components {
                  * @enum {string}
                  */
                 type: "boost" | "manual" | "stop";
-                delta: number | null;
-                /** @description Manual target; null with type manual means off. */
+                /** @description Target of the boost or manual setting; null with type manual means off, always null with type stop. */
                 target: number | null;
                 /** Format: date-time */
                 endsAt: string | null;
@@ -775,7 +776,8 @@ export interface components {
         };
         /** @description At least one of durationMinutes and untilNextSlot; when both, the earlier end wins. */
         BoostInput: {
-            delta: number;
+            /** @description Temperature of the room while the boost runs. */
+            target: number;
             durationMinutes?: number;
             untilNextSlot?: boolean;
         };

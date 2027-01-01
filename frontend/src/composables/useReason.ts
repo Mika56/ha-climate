@@ -11,17 +11,13 @@ export function useReason() {
   const fmt = useFormatter()
   const presets = usePresetStore()
 
-  function param(name: string, value: unknown, mode: HvacMode | undefined): string | number {
+  function param(name: string, value: unknown): string | number {
     const f = fmt.value
     if (TIME_PARAMS.has(name)) {
       return typeof value === 'string' && value !== '' ? f.smart(value) : t('reason.nextSlot')
     }
     if (name === 'returnAt') return typeof value === 'string' ? f.dateTime(value) : '—'
     if (name === 'preset') return presets.label(String(value))
-    if (name === 'delta' && typeof value === 'number') {
-      const negative = value < 0 || mode === 'cool'
-      return f.delta(Math.abs(value), negative ? '−' : '+')
-    }
     return typeof value === 'number' || typeof value === 'string' ? value : '—'
   }
 
@@ -31,7 +27,7 @@ export function useReason() {
     const key = mode === 'off' && te(`${base}_off`) ? `${base}_off` : base
     const params: Record<string, string | number> = {}
     for (const [name, value] of Object.entries(reason.params)) {
-      params[name] = param(name, value, mode)
+      params[name] = param(name, value)
     }
     return te(key) ? t(key, params) : t('reason.unknown', { code: reason.code })
   }

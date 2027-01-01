@@ -117,10 +117,12 @@ audit:
         sent: 'Notification {type} envoyée à {target}.'
         failed: 'La notification {type} vers {target} a échoué : {error}'
     override:
+        # Written by versions whose boosts were a difference with the schedule; kept for the history.
         boost_started: >-
             {mode, select,
             cool {Boost : consigne abaissée de {delta, number} °C jusqu’à {until}}
             other {Boost : consigne relevée de {delta, number} °C jusqu’à {until}}}
+        boost_target: 'Boost : consigne de {target, number} °C jusqu’à {until}'
         boost_ended_vacant: 'Le boost a pris fin : pièce inoccupée depuis {since}'
         boost_kept: 'Boost maintenu bien que la pièce soit inoccupée'
         manual_started: >-

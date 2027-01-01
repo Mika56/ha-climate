@@ -54,14 +54,12 @@ export function createMockDb(now: number = Date.now()): MockDb {
     overrides: {
       [ID.enfant]: {
         type: 'boost',
-        delta: 1.5,
-        target: null,
+        target: 22.5,
         endsAt: new Date(now + 60 * MINUTE).toISOString(),
         untilNextSlot: false,
       },
       [ID.bureau]: {
         type: 'manual',
-        delta: null,
         target: 22,
         endsAt: new Date(now + 90 * MINUTE).toISOString(),
         untilNextSlot: false,
@@ -159,6 +157,7 @@ export function computeStatus(
     new Date(now + offsetMinutes * MINUTE).toISOString()
   const alerts = db.alerts.filter((a) => a.roomId === room.id)
 
+  const comforts = room.presetTemperatures.flatMap((p) => p[mode] ?? [])
   const temps = room.presetTemperatures.find((p) => p.preset === sc.preset)
   let target: number | null = (mode === 'heat' ? temps?.heat : temps?.cool) ?? null
   // A preset that is off switches the room off.
@@ -175,10 +174,11 @@ export function computeStatus(
     target = null
     reason = { code: 'reason.opening_open', params: { since: iso(-32) } }
   }
-  if (override?.type === 'boost' && target !== null) {
-    target += mode === 'cool' ? -(override.delta ?? 0) : (override.delta ?? 0)
+  if (override?.type === 'boost' && sc.kind !== 'window') {
+    decisionMode = mode
+    target = override.target
     running = true
-    reason = { code: 'reason.boost', params: { delta: override.delta, until: override.endsAt } }
+    reason = { code: 'reason.boost', params: { until: override.endsAt } }
   } else if (override?.type === 'stop') {
     decisionMode = 'off'
     target = null
@@ -194,6 +194,7 @@ export function computeStatus(
     roomId: room.id,
     name: room.name,
     currentTemperature: mode === 'cool' ? sc.current.cool : sc.current.heat,
+    comfortTarget: comforts.length ? Math[mode === 'heat' ? 'max' : 'min'](...comforts) : null,
     decision: { mode: decisionMode, target, reason },
     override,
     devices: room.devices.map((d) => ({

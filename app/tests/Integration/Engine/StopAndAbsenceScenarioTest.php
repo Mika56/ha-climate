@@ -11,7 +11,7 @@ use App\Application\Engine\Override\OverrideCommands;
 use App\Application\Engine\Override\OverrideManager;
 use App\Application\Engine\Override\OverrideRejectedException;
 use App\Domain\Climate\Season;
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Decision\Rule\StopRule;
 use App\Domain\HomeAssistant\EntityId;
 use App\Domain\Room\PresenceSignal;
@@ -182,7 +182,7 @@ final class StopAndAbsenceScenarioTest extends EngineTestCase
 
     private function boost(): void
     {
-        $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(2.0), 120, false, 'alice');
+        $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(23.0), 120, false, 'alice');
     }
 
     /**

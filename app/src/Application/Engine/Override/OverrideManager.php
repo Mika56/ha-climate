@@ -11,7 +11,6 @@ use App\Application\Engine\Facts\HouseEmptyContributor;
 use App\Application\Engine\State\TimeAnchorResolver;
 use App\Domain\Climate\HvacMode;
 use App\Domain\Climate\Temperature;
-use App\Domain\Climate\TemperatureDelta;
 use App\Domain\Decision\OverrideType;
 use App\Domain\Decision\RoomConfiguration;
 use App\Domain\Room\RoomId;
@@ -44,7 +43,7 @@ final readonly class OverrideManager
     }
 
     /**
-     * Boosts the room by $delta in the active season's mode, for $durationMinutes and/or until the next
+     * Drives the room to $target in the active season's mode, whatever its schedule (slot that is off included), for $durationMinutes and/or until the next
      * schedule slot (whichever comes first when both are given).
      *
      * A boost asked for while nobody is home or during a vacation is there to prepare a return: it is marked so
@@ -52,7 +51,7 @@ final readonly class OverrideManager
      *
      * @throws OverrideRejectedException
      */
-    public function startBoost(RoomId $roomId, TemperatureDelta $delta, ?int $durationMinutes, bool $untilNextSlot, string $actor): void
+    public function startBoost(RoomId $roomId, Temperature $target, ?int $durationMinutes, bool $untilNextSlot, string $actor): void
     {
         [$snapshot, $room, $entity, $mode] = $this->drivableRoom($roomId);
         $configuration = $snapshot->configuration;
@@ -75,10 +74,10 @@ final readonly class OverrideManager
             throw new OverrideRejectedException(OverrideRejectedException::NO_END, 'A boost needs a duration or the until-next-slot flag.');
         }
 
-        $this->overrides->replaceForRoom(RoomOverride::boost($entity, $mode, $delta->toFloat(), $snapshot->now, $endsAt, $untilNextSlot, $actor, self::isAbsence($snapshot)));
-        $this->audit->log(ActorType::User, 'override', 'audit.override.boost_started', [
+        $this->overrides->replaceForRoom(RoomOverride::boost($entity, $mode, $target->toFloat(), $snapshot->now, $endsAt, $untilNextSlot, $actor, self::isAbsence($snapshot)));
+        $this->audit->log(ActorType::User, 'override', 'audit.override.boost_target', [
             'mode' => $mode->value,
-            'delta' => $delta->toFloat(),
+            'target' => $target->toFloat(),
             'until' => $endsAt->format(\DATE_ATOM),
         ], $roomId, [
             'durationMinutes' => $durationMinutes,

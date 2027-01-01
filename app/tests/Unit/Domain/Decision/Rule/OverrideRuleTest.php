@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Decision\Rule;
 
+use App\Domain\Climate\HvacMode;
 use App\Domain\Climate\Season;
 use App\Domain\Climate\Temperature;
-use App\Domain\Climate\TemperatureDelta;
 use App\Domain\Decision\ActiveOverride;
 use App\Domain\Decision\Decision;
 use App\Domain\Decision\Reason;
@@ -39,56 +39,36 @@ final class OverrideRuleTest extends TestCase
         $now = Fixtures::at('2026-10-26 07:00');
         $next = new SpyRule(Decision::heat(Fixtures::temperature(21.0), new Reason('reason.schedule')));
 
-        $decision = self::resolve($next, self::context(ActiveOverride::boost(new TemperatureDelta(2.0), $now), $now));
+        $decision = self::resolve($next, self::context(ActiveOverride::boost(new Temperature(23.0), $now), $now));
 
         self::assertSame('reason.schedule', $decision->reason->code);
         self::assertSame(21.0, $decision->target?->toFloat());
     }
 
-    public function testABoostRaisesTheBaseTargetWhenHeating(): void
+    public function testABoostSetsItsOwnTargetWhateverTheSchedule(): void
     {
-        $next = new SpyRule(Decision::heat(Fixtures::temperature(21.0), new Reason('reason.schedule')));
         $endsAt = Fixtures::at('2026-10-26 08:30');
+        $override = ActiveOverride::boost(new Temperature(22.5), $endsAt);
 
-        $decision = self::resolve($next, self::context(ActiveOverride::boost(new TemperatureDelta(1.5), $endsAt)));
+        foreach ([Decision::heat(Fixtures::temperature(17.0), new Reason('reason.schedule')), Decision::off(new Reason('reason.schedule'))] as $base) {
+            $decision = self::resolve(new SpyRule($base), self::context($override));
 
-        self::assertSame(22.5, $decision->target?->toFloat());
-        self::assertSame('reason.boost', $decision->reason->code);
-        self::assertSame(['delta' => 1.5, 'until' => '2026-10-26T08:30:00+01:00'], $decision->reason->params);
-        self::assertEquals($endsAt, $decision->reevaluateAt);
+            self::assertSame(HvacMode::Heat, $decision->mode);
+            self::assertSame(22.5, $decision->target?->toFloat());
+            self::assertSame('reason.boost', $decision->reason->code);
+            self::assertSame(['until' => '2026-10-26T08:30:00+01:00'], $decision->reason->params);
+            self::assertEquals($endsAt, $decision->reevaluateAt);
+        }
     }
 
-    public function testABoostLowersTheBaseTargetWhenCooling(): void
+    public function testABoostInSummerCools(): void
     {
-        $next = new SpyRule(Decision::cool(Fixtures::temperature(24.0), new Reason('reason.schedule')));
-        $override = ActiveOverride::boost(new TemperatureDelta(2.0), Fixtures::at('2026-10-26 08:30'));
+        $override = ActiveOverride::boost(new Temperature(22.0), Fixtures::at('2026-10-26 08:30'));
 
-        $decision = self::resolve($next, self::context($override, season: Season::Summer));
+        $decision = self::resolve(new SpyRule(Decision::off(new Reason('reason.schedule'))), self::context($override, season: Season::Summer));
 
+        self::assertSame(HvacMode::Cool, $decision->mode);
         self::assertSame(22.0, $decision->target?->toFloat());
-        self::assertSame(\App\Domain\Climate\HvacMode::Cool, $decision->mode);
-    }
-
-    public function testABoostIsClampedToTheTemperatureRange(): void
-    {
-        $hot = new SpyRule(Decision::heat(Fixtures::temperature(34.0), new Reason('reason.schedule')));
-        $cold = new SpyRule(Decision::cool(Fixtures::temperature(6.0), new Reason('reason.schedule')));
-        $override = ActiveOverride::boost(new TemperatureDelta(3.0), Fixtures::at('2026-10-26 08:30'));
-
-        self::assertSame(Temperature::MAX, self::resolve($hot, self::context($override))->target?->toFloat());
-        self::assertSame(Temperature::MIN, self::resolve($cold, self::context($override, season: Season::Summer))->target?->toFloat());
-    }
-
-    public function testABoostNeverSwitchesAnOffBaseOn(): void
-    {
-        $next = new SpyRule(Decision::off(new Reason('reason.no_schedule')));
-        $endsAt = Fixtures::at('2026-10-26 08:30');
-
-        $decision = self::resolve($next, self::context(ActiveOverride::boost(new TemperatureDelta(2.0), $endsAt)));
-
-        self::assertTrue($decision->isOff());
-        self::assertSame('reason.no_schedule', $decision->reason->code);
-        self::assertEquals($endsAt, $decision->reevaluateAt);
     }
 
     public function testABoostKeepsTheDeadlineOfTheBaseDecisionWhenEarlier(): void
@@ -96,7 +76,7 @@ final class OverrideRuleTest extends TestCase
         $earlier = Fixtures::at('2026-10-26 07:30');
         $next = new SpyRule(Decision::heat(Fixtures::temperature(21.0), new Reason('reason.schedule'))->withReevaluateAt($earlier));
 
-        $decision = self::resolve($next, self::context(ActiveOverride::boost(new TemperatureDelta(1.0), Fixtures::at('2026-10-26 08:30'))));
+        $decision = self::resolve($next, self::context(ActiveOverride::boost(new Temperature(22.0), Fixtures::at('2026-10-26 08:30'))));
 
         self::assertEquals($earlier, $decision->reevaluateAt);
     }
@@ -120,7 +100,7 @@ final class OverrideRuleTest extends TestCase
 
         $decision = self::resolve(new SpyRule(), self::context($override, season: Season::Summer));
 
-        self::assertSame(\App\Domain\Climate\HvacMode::Cool, $decision->mode);
+        self::assertSame(HvacMode::Cool, $decision->mode);
         self::assertSame(25.0, $decision->target?->toFloat());
     }
 

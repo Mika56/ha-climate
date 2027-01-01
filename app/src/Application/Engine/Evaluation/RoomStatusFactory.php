@@ -36,7 +36,7 @@ final readonly class RoomStatusFactory
             );
         }
 
-        return new RoomStatus($room->id, $room->name, $facts->currentTemperature, $decision, $facts->override, $devices, $snapshot->now, $facts, $alerts, $snapshot->configuration->paused);
+        return new RoomStatus($room->id, $room->name, $facts->currentTemperature, $decision, $facts->override, $devices, $snapshot->now, $facts, $alerts, $snapshot->configuration->paused, $room->presetTemperatures->mostDemanding($snapshot->configuration->season->activeHvacMode()));
     }
 
     /**

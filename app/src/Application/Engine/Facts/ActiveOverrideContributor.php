@@ -6,7 +6,6 @@ namespace App\Application\Engine\Facts;
 
 use App\Application\Engine\EngineSnapshot;
 use App\Domain\Climate\Temperature;
-use App\Domain\Climate\TemperatureDelta;
 use App\Domain\Decision\ActiveOverride;
 use App\Domain\Decision\OverrideType;
 use App\Domain\Decision\RoomConfiguration;
@@ -47,15 +46,14 @@ final readonly class ActiveOverrideContributor implements RoomFactContributorInt
 
     private function toDomain(RoomOverride $override): ActiveOverride
     {
-        $delta = $override->getDelta();
         $target = $override->getAbsoluteTarget();
 
         if (OverrideType::Boost === $override->getType()) {
-            if (null === $delta) {
-                throw new InvalidValueException('A boost requires a delta.');
+            if (null === $target) {
+                throw new InvalidValueException('A boost requires a target.');
             }
 
-            return ActiveOverride::boost(new TemperatureDelta($delta), $override->getEndsAt(), $override->isUntilNextSlot(), $override->isOverridingAbsence());
+            return ActiveOverride::boost(new Temperature($target), $override->getEndsAt(), $override->isUntilNextSlot(), $override->isOverridingAbsence());
         }
         if (OverrideType::Stop === $override->getType()) {
             return ActiveOverride::stop($override->getEndsAt() ?? throw new InvalidValueException('A stop requires an end.'));

@@ -81,7 +81,7 @@ final class ContractTest extends ApiTestCase
             'createSchedule' => self::scheduleBody(),
             'updateSchedule' => self::scheduleBody(),
             'createPreset' => ['key' => 'boost', 'label' => 'Boost', 'color' => '#ff0000', 'position' => 3],
-            'startBoost' => ['delta' => 1.5, 'durationMinutes' => 60, 'untilNextSlot' => false],
+            'startBoost' => ['target' => 22.5, 'durationMinutes' => 60, 'untilNextSlot' => false],
             'stopRoom' => ['untilMinuteOfDay' => 1320],
             'updateSeason' => ['season' => 'winter'],
             'updateMyPreferences' => ['locale' => null, 'theme' => 'dark'],

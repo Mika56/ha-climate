@@ -312,8 +312,8 @@ export const handlers = [
     if (!db.rooms.some((r) => r.id === id)) return fail(404, 'not_found')
     const body = (await request.json()) as BoostInput
     const violations: Violation[] = []
-    if (!(body.delta >= 0.5 && body.delta <= 5 && body.delta % 0.5 === 0)) {
-      violations.push(outOfRange('delta', 0.5, 5))
+    if (!(body.target >= 5 && body.target <= 35)) {
+      violations.push(outOfRange('target', 5, 35))
     }
     if (!body.durationMinutes && !body.untilNextSlot) {
       violations.push({
@@ -325,8 +325,7 @@ export const handlers = [
     if (db.settings.paused) return fail(409, 'paused', 'HA Climate is paused.')
     db.overrides[id] = {
       type: 'boost',
-      delta: body.delta,
-      target: null,
+      target: body.target,
       endsAt: body.durationMinutes
         ? new Date(Date.now() + body.durationMinutes * MINUTE).toISOString()
         : null,
@@ -351,7 +350,6 @@ export const handlers = [
     }
     db.overrides[id] = {
       type: 'stop',
-      delta: null,
       target: null,
       endsAt: end.toISOString(),
       untilNextSlot: false,

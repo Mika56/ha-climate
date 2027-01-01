@@ -38,7 +38,7 @@ Everything else is configured in the add-on's own interface. Restart the add-on 
    empty (away). No pre-heating happens ahead of a slot whose preset is off. A new preset starts **Off** in every
    room until you give it a temperature.
 4. **Overview**: each room shows its current temperature, what the engine decided and *why* (the reason is always
-   displayed). You can boost a room or [turn it off for a while](#turning-a-room-off-for-a-while) from there.
+   displayed). You can boost a room (choose its temperature for a while) or [turn it off for a while](#turning-a-room-off-for-a-while) from there.
 
 ## How decisions are made
 
@@ -57,15 +57,18 @@ wins**, and its reason is shown in the interface:
 |     -900 | Pre-heating             | A warmer slot is coming: start early enough to reach it on time.       |
 |    -1000 | Schedule                | The slot currently in force in the room's weekly schedule.             |
 
-A **boost** is an explicit request, so it is not held back by an absence:
+A **boost** sets the temperature of a room for a while, whatever its schedule. The overview suggests one: a bit more than
+the current target, and at least the comfort of the room. It is an explicit request, so it wins over what would hold the
+room back:
 
-- in a **vacant room**, it is added to the schedule's target, not to the eco preset;
-- started while the **house is empty** or during a **vacation**, it heats (or cools) the room until its end, to prepare
-  your return at an unusual time. Once somebody is home it is a boost like any other: if everybody leaves again, the
-  *house empty* rule stops it after its delay. A boost started **before** everybody left is stopped in the same way.
+- a slot whose preset is **Off**: the boost switches the room on;
+- a change of slot and pre-heating: the temperature stays the one you chose until the end of the boost;
+- a **vacant room** (see [Leaving a room during a boost](#leaving-a-room-during-a-boost));
+- an **empty house** or a **vacation**, when the boost is started during the absence, to prepare your return at an
+  unusual time. Once somebody is home it is a boost like any other: if everybody leaves again, the *house empty* rule
+  stops it after its delay. A boost started **before** everybody left is stopped in the same way.
 
-An open window and a stop still beat a boost. A boost is added to the target of the schedule, so it has no effect during
-a slot whose preset is **Off** in that room.
+An open window and a stop still beat a boost.
 
 Devices are protected against short cycling (minimum on/off times) and use a hysteresis around the target. If a
 temperature sensor or device becomes unavailable, the room is removed from control and an alert is raised
@@ -111,7 +114,7 @@ Good to know:
 *Room left during a boost* (room editor, *Delays and reactions*) says what happens to a running boost once the room has
 been vacant for its vacancy delay:
 
-- **Keep the boost** (default): it goes on until its end, on top of the schedule, as if the room were occupied.
+- **Keep the boost** (default): it goes on until its end, at the temperature you chose.
 - **End the boost**: the room follows the *room vacancy* rule, and the boost does not come back with the next presence.
 - **Ask with a notification**: a notification offers to keep the boost or to go back to the schedule. Without an answer
   the boost goes on. The question is asked once per departure, and not while the boost has no effect (open window...).
@@ -186,7 +189,7 @@ boost, the schedule, pre-heating and the away preset.
   resumes by itself when the entity is back.
 - **Somebody is in the room but it stays off**: the room card on the overview says why. Presence never starts a room by
   itself, it only avoids the setback of a vacant room: during a schedule slot whose preset is **Off** in that room, the
-  room stays off whoever is there, and a boost, which is added to a target, is not available. Change the slot, or the
+  room stays off whoever is there. Start a boost to choose a temperature for a while, or change the slot, or the
   preset's temperature in the room editor.
 - **Nothing happens, and the overview shows a banner**: HA Climate is paused (see [Pause](#pause)); press **Resume**.
 - **Need more detail**: set `log_level` to `debug` and restart; logs are JSON lines on the add-on Log tab.

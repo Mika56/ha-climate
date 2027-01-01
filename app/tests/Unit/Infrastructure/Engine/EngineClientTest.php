@@ -106,10 +106,10 @@ final class EngineClientTest extends TestCase
             return new MockResponse('{"roomId":"r 1"}', ['response_headers' => ['content-type' => 'application/json']]);
         });
 
-        $status = $this->client($http)->boost('r 1', 1.5, 60, true, 'alice');
+        $status = $this->client($http)->boost('r 1', 22.5, 60, true, 'alice');
 
         self::assertSame(['roomId' => 'r 1'], $status);
-        self::assertSame([['POST', 'http://127.0.0.1:8100/internal/rooms/r%201/boost', '{"delta":1.5,"untilNextSlot":true,"actor":"alice","durationMinutes":60}']], $seen->calls);
+        self::assertSame([['POST', 'http://127.0.0.1:8100/internal/rooms/r%201/boost', '{"target":22.5,"untilNextSlot":true,"actor":"alice","durationMinutes":60}']], $seen->calls);
     }
 
     public function testBoostWithoutDurationOmitsIt(): void
@@ -122,9 +122,9 @@ final class EngineClientTest extends TestCase
             return new MockResponse('{}', ['response_headers' => ['content-type' => 'application/json']]);
         });
 
-        $this->client($http)->boost('r1', 2.0, null, true, 'bob');
+        $this->client($http)->boost('r1', 23.0, null, true, 'bob');
 
-        self::assertSame(['{"delta":2.0,"untilNextSlot":true,"actor":"bob"}'], $seen->calls);
+        self::assertSame(['{"target":23.0,"untilNextSlot":true,"actor":"bob"}'], $seen->calls);
     }
 
     public function testCancelOverrideDeletesWithTheActor(): void

@@ -148,7 +148,7 @@ final class RoomEvaluatorTest extends EngineTestCase
         self::assertNotNull($managed);
         $now = $this->clock()->now();
         // The override rule asks to be evaluated again when the boost ends, at 08:30 Paris (07:30 UTC): before the 22:30 slot.
-        $this->service(RoomOverrideRepository::class)->save(RoomOverride::boost($managed, HvacMode::Heat, 1.0, $now, $now->modify('+30 minutes'), false, 'alice'));
+        $this->service(RoomOverrideRepository::class)->save(RoomOverride::boost($managed, HvacMode::Heat, 22.0, $now, $now->modify('+30 minutes'), false, 'alice'));
         $key = 'room.boundary.'.$room->getId()->toRfc4122();
 
         $this->startEngine();
@@ -175,7 +175,7 @@ final class RoomEvaluatorTest extends EngineTestCase
         $managed = $this->em()->find(Room::class, $room->getId());
         self::assertNotNull($managed);
         $now = $this->clock()->now();
-        $this->service(RoomOverrideRepository::class)->save(RoomOverride::boost($managed, HvacMode::Heat, 1.0, $now, $now->modify('+20 hours'), false, 'alice'));
+        $this->service(RoomOverrideRepository::class)->save(RoomOverride::boost($managed, HvacMode::Heat, 22.0, $now, $now->modify('+20 hours'), false, 'alice'));
 
         $this->startEngine();
 

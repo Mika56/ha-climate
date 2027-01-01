@@ -60,7 +60,7 @@ final readonly class StatusService
     {
         $this->assertRoomExists($roomId);
 
-        return self::normalize($this->engine->boost($roomId, $request->delta, $request->durationMinutes, $request->untilNextSlot, self::actor($user)));
+        return self::normalize($this->engine->boost($roomId, $request->target, $request->durationMinutes, $request->untilNextSlot, self::actor($user)));
     }
 
     /**

@@ -29,9 +29,6 @@ final class RoomOverride
     private OverrideType $type;
 
     #[ORM\Column(type: 'float', nullable: true)]
-    private ?float $delta;
-
-    #[ORM\Column(type: 'float', nullable: true)]
     private ?float $absoluteTarget;
 
     #[ORM\Column(type: 'string', length: 8, enumType: HvacMode::class)]
@@ -64,7 +61,6 @@ final class RoomOverride
     private function __construct(
         Room $room,
         OverrideType $type,
-        ?float $delta,
         ?float $absoluteTarget,
         HvacMode $mode,
         \DateTimeImmutable $startedAt,
@@ -79,7 +75,6 @@ final class RoomOverride
         $this->id = Uuid::v7();
         $this->room = $room;
         $this->type = $type;
-        $this->delta = $delta;
         $this->absoluteTarget = $absoluteTarget;
         $this->mode = Guard::activeMode($mode, 'mode');
         $this->startedAt = $startedAt;
@@ -89,12 +84,12 @@ final class RoomOverride
     }
 
     /**
-     * A boost raises (or lowers) the scheduled target by a delta, until a time or the next slot.
+     * A boost drives the room to a target, until a time or the next slot.
      */
     public static function boost(
         Room $room,
         HvacMode $mode,
-        float $delta,
+        float $target,
         \DateTimeImmutable $startedAt,
         ?\DateTimeImmutable $endsAt,
         bool $untilNextSlot,
@@ -105,7 +100,7 @@ final class RoomOverride
             throw new \InvalidArgumentException('A boost needs an end date or must last until the next slot.');
         }
 
-        $boost = new self($room, OverrideType::Boost, $delta, null, $mode, $startedAt, $endsAt, $untilNextSlot, $actor);
+        $boost = new self($room, OverrideType::Boost, $target, $mode, $startedAt, $endsAt, $untilNextSlot, $actor);
         $boost->overridesAbsence = $overridesAbsence;
 
         return $boost;
@@ -116,7 +111,7 @@ final class RoomOverride
      */
     public static function stop(Room $room, HvacMode $mode, \DateTimeImmutable $startedAt, \DateTimeImmutable $endsAt, string $actor): self
     {
-        return new self($room, OverrideType::Stop, null, null, $mode, $startedAt, $endsAt, false, $actor);
+        return new self($room, OverrideType::Stop, null, $mode, $startedAt, $endsAt, false, $actor);
     }
 
     /**
@@ -131,7 +126,7 @@ final class RoomOverride
         \DateTimeImmutable $endsAt,
         string $actor,
     ): self {
-        return new self($room, OverrideType::Manual, null, $absoluteTarget, $mode, $startedAt, $endsAt, false, $actor);
+        return new self($room, OverrideType::Manual, $absoluteTarget, $mode, $startedAt, $endsAt, false, $actor);
     }
 
     public function getId(): Uuid
@@ -147,11 +142,6 @@ final class RoomOverride
     public function getType(): OverrideType
     {
         return $this->type;
-    }
-
-    public function getDelta(): ?float
-    {
-        return $this->delta;
     }
 
     public function getAbsoluteTarget(): ?float

@@ -10,8 +10,8 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 final readonly class BoostRequest
 {
     public function __construct(
-        #[Assert\Range(min: 0.5, max: 5)]
-        public float $delta,
+        #[Assert\Range(min: 5, max: 35)]
+        public float $target,
         #[Assert\Range(min: 1, max: 1440)]
         public ?int $durationMinutes = null,
         public bool $untilNextSlot = false,
@@ -23,9 +23,6 @@ final readonly class BoostRequest
     {
         if (null === $this->durationMinutes && !$this->untilNextSlot) {
             $context->buildViolation('This value should not be blank.')->atPath('durationMinutes')->addViolation();
-        }
-        if (0.0 !== fmod($this->delta * 2, 1.0)) {
-            $context->buildViolation('This value is not valid.')->atPath('delta')->addViolation();
         }
     }
 }

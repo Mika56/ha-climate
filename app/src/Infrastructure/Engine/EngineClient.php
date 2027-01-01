@@ -60,9 +60,9 @@ final readonly class EngineClient
      * @throws EngineUnavailableException
      * @throws EngineRejectedException
      */
-    public function boost(string $roomId, float $delta, ?int $durationMinutes, bool $untilNextSlot, string $actor): array
+    public function boost(string $roomId, float $target, ?int $durationMinutes, bool $untilNextSlot, string $actor): array
     {
-        $body = ['delta' => $delta, 'untilNextSlot' => $untilNextSlot, 'actor' => $actor];
+        $body = ['target' => $target, 'untilNextSlot' => $untilNextSlot, 'actor' => $actor];
         if (null !== $durationMinutes) {
             $body['durationMinutes'] = $durationMinutes;
         }

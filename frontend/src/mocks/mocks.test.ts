@@ -149,7 +149,7 @@ describe('mock API contract behaviour', () => {
         unwrap(
           api.POST('/api/rooms/{roomId}/boost', {
             ...path,
-            body: { delta: 1, untilNextSlot: true },
+            body: { target: 22, untilNextSlot: true },
           }),
         ),
       ),
@@ -199,13 +199,15 @@ describe('mock API contract behaviour', () => {
         unwrap(
           api.POST('/api/rooms/{roomId}/boost', {
             ...path,
-            body: { delta: 1.2, durationMinutes: 30 },
+            body: { target: 4, durationMinutes: 30 },
           }),
         ),
       ),
     ).toBe(422)
     expect(
-      await status(unwrap(api.POST('/api/rooms/{roomId}/boost', { ...path, body: { delta: 1 } }))),
+      await status(
+        unwrap(api.POST('/api/rooms/{roomId}/boost', { ...path, body: { target: 22 } })),
+      ),
     ).toBe(422)
     mockDb.settings.paused = true
     expect(
@@ -213,7 +215,7 @@ describe('mock API contract behaviour', () => {
         unwrap(
           api.POST('/api/rooms/{roomId}/boost', {
             ...path,
-            body: { delta: 1, durationMinutes: 30 },
+            body: { target: 22, durationMinutes: 30 },
           }),
         ),
       ),

@@ -12,7 +12,7 @@ use App\Application\Engine\Override\BoostDepartureHandler;
 use App\Application\Engine\Override\OverrideCommands;
 use App\Application\Port\HomeAssistant\CommandFailedException;
 use App\Domain\Climate\Season;
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Room\BoostOnDeparture;
 use App\Domain\Room\RoomId;
 use App\Infrastructure\Persistence\Repository\RoomOverrideRepository;
@@ -214,7 +214,7 @@ final class BoostDepartureScenarioTest extends NotificationTestCase
 
     private function boost(): void
     {
-        $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(2.0), 120, false, 'alice');
+        $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(23.0), 120, false, 'alice');
     }
 
     private function leaveFor(int $seconds): void

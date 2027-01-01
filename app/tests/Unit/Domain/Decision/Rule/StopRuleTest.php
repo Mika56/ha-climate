@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Domain\Decision\Rule;
 
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Decision\ActiveOverride;
 use App\Domain\Decision\Decision;
 use App\Domain\Decision\Reason;
@@ -40,7 +40,7 @@ final class StopRuleTest extends TestCase
     {
         $facts = RoomFacts::none()
             ->withStopSignal('Fireplace')
-            ->withOverride(ActiveOverride::boost(new TemperatureDelta(2.0), Fixtures::at('2026-10-26 12:00')));
+            ->withOverride(ActiveOverride::boost(new Temperature(23.0), Fixtures::at('2026-10-26 12:00')));
 
         $decision = $this->resolve('2026-10-26 11:00', $facts);
 
