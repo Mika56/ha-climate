@@ -23,6 +23,7 @@ use Symfony\Component\Uid\Uuid;
 final class Room
 {
     public const int MAX_PRESENCE_SIGNALS = 20;
+    public const int MAX_STOP_SIGNALS = 20;
 
     #[ORM\Id]
     #[ORM\Column(type: UuidType::NAME)]
@@ -42,6 +43,14 @@ final class Room
      */
     #[ORM\Column(type: 'json')]
     private array $presenceSignals = [];
+
+    /**
+     * The room is off while one of them is active (a fire is burning...).
+     *
+     * @var list<array{entityId: string, kind: string, threshold: float|null, value: string|null}>
+     */
+    #[ORM\Column(type: 'json', options: ['default' => '[]'])]
+    private array $stopSignals = [];
 
     /**
      * @var list<string>
@@ -140,10 +149,15 @@ final class Room
      */
     public function getPresenceSignals(): array
     {
-        return array_map(
-            static fn (array $signal): PresenceSignal => new PresenceSignal(new EntityId($signal['entityId']), PresenceSignalKind::from($signal['kind']), $signal['threshold'], $signal['value']),
-            $this->presenceSignals,
-        );
+        return self::signals($this->presenceSignals);
+    }
+
+    /**
+     * @return list<PresenceSignal>
+     */
+    public function getStopSignals(): array
+    {
+        return self::signals($this->stopSignals);
     }
 
     /**
@@ -160,22 +174,17 @@ final class Room
      */
     public function configureSensors(?string $temperatureSensor, array $presenceSignals, array $openings): void
     {
-        if (\count($presenceSignals) > self::MAX_PRESENCE_SIGNALS) {
-            throw new \InvalidArgumentException(sprintf('A room has at most %d presence signals.', self::MAX_PRESENCE_SIGNALS));
-        }
-
-        $stored = [];
-        foreach ($presenceSignals as $signal) {
-            $entityId = (string) $signal->entityId;
-            if (isset($stored[$entityId])) {
-                throw new \InvalidArgumentException(sprintf('"%s" is already a presence signal of the room.', $entityId));
-            }
-            $stored[$entityId] = ['entityId' => $entityId, 'kind' => $signal->kind->value, 'threshold' => $signal->threshold, 'value' => $signal->value];
-        }
-
         $this->temperatureSensor = Guard::nullableNotBlank($temperatureSensor, 'temperatureSensor');
-        $this->presenceSignals = array_values($stored);
+        $this->presenceSignals = self::storedSignals($presenceSignals, self::MAX_PRESENCE_SIGNALS, 'presence');
         $this->openings = Guard::stringList($openings, 'opening');
+    }
+
+    /**
+     * @param list<PresenceSignal> $stopSignals
+     */
+    public function configureStopSignals(array $stopSignals): void
+    {
+        $this->stopSignals = self::storedSignals($stopSignals, self::MAX_STOP_SIGNALS, 'stop');
     }
 
     public function getVacancyDelaySeconds(): int
@@ -380,5 +389,41 @@ final class Room
         }
 
         return null;
+    }
+
+    /**
+     * @param list<array{entityId: string, kind: string, threshold: float|null, value: string|null}> $stored
+     *
+     * @return list<PresenceSignal>
+     */
+    private static function signals(array $stored): array
+    {
+        return array_map(
+            static fn (array $signal): PresenceSignal => new PresenceSignal(new EntityId($signal['entityId']), PresenceSignalKind::from($signal['kind']), $signal['threshold'], $signal['value']),
+            $stored,
+        );
+    }
+
+    /**
+     * @param list<PresenceSignal> $signals
+     *
+     * @return list<array{entityId: string, kind: string, threshold: float|null, value: string|null}>
+     */
+    private static function storedSignals(array $signals, int $max, string $name): array
+    {
+        if (\count($signals) > $max) {
+            throw new \InvalidArgumentException(sprintf('A room has at most %d %s signals.', $max, $name));
+        }
+
+        $stored = [];
+        foreach ($signals as $signal) {
+            $entityId = (string) $signal->entityId;
+            if (isset($stored[$entityId])) {
+                throw new \InvalidArgumentException(sprintf('"%s" is already a %s signal of the room.', $entityId, $name));
+            }
+            $stored[$entityId] = ['entityId' => $entityId, 'kind' => $signal->kind->value, 'threshold' => $signal->threshold, 'value' => $signal->value];
+        }
+
+        return array_values($stored);
     }
 }

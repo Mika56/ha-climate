@@ -13,6 +13,7 @@ use App\Application\Engine\Facts\HouseEmptyContributor;
 use App\Application\Engine\Facts\OpeningContributor;
 use App\Application\Engine\Facts\RoomFactsBuilder;
 use App\Application\Engine\Facts\RoomVacancyContributor;
+use App\Application\Engine\Facts\StopSignalContributor;
 use App\Application\Engine\Facts\VacationContributor;
 use App\Application\Engine\Opening\OpeningNotifyHandler;
 use App\Application\Engine\Timer\DailyMaintenanceHandler;
@@ -25,6 +26,7 @@ use App\Domain\Decision\Rule\OverrideRule;
 use App\Domain\Decision\Rule\PreheatRule;
 use App\Domain\Decision\Rule\RoomVacancyRule;
 use App\Domain\Decision\Rule\ScheduleRule;
+use App\Domain\Decision\Rule\StopRule;
 use App\Domain\Decision\Rule\VacationRule;
 use App\Domain\Decision\TargetResolver;
 use App\Infrastructure\Engine\Http\InternalRouter;
@@ -55,6 +57,7 @@ final class ExtensionPointsWiringTest extends KernelTestCase
         self::assertSame(
             [
                 NoDeviceForModeRule::class,
+                StopRule::class,
                 VacationRule::class,
                 HouseEmptyRule::class,
                 OpeningRule::class,
@@ -80,6 +83,7 @@ final class ExtensionPointsWiringTest extends KernelTestCase
         self::assertContains(VacationContributor::class, $contributors);
         self::assertContains(HeatingRateContributor::class, $contributors);
         self::assertContains(OpeningContributor::class, $contributors);
+        self::assertContains(StopSignalContributor::class, $contributors);
     }
 
     public function testCommandGuardsAreDiscovered(): void

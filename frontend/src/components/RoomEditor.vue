@@ -3,7 +3,14 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { api, unwrap } from '@/api/client'
-import type { BoostOnDeparture, DeviceRole, Discovery, Room, Schedule } from '@/api/types'
+import type {
+  BoostOnDeparture,
+  DeviceRole,
+  Discovery,
+  PresenceSignal,
+  Room,
+  Schedule,
+} from '@/api/types'
 import { useDirtyGuard } from '@/composables/useDirtyGuard'
 import { useEditableForm } from '@/composables/useEditableForm'
 import { useErrorReporter } from '@/composables/useErrorReporter'
@@ -90,6 +97,7 @@ const signalSources = computed<PickerEntity[]>(() => [
 const openingSensors = computed(() => discovery.value?.openingSensors ?? [])
 const climates = computed(() => discovery.value?.climates ?? [])
 const signalIds = computed(() => form.value?.presenceSignals.map((s) => s.entityId) ?? [])
+const stopSignalIds = computed(() => form.value?.stopSignals.map((s) => s.entityId) ?? [])
 const heatingSchedules = computed(() => schedules.value.filter((s) => s.mode === 'heat'))
 const coolingSchedules = computed(() => schedules.value.filter((s) => s.mode === 'cool'))
 const roles: DeviceRole[] = ['heating', 'cooling', 'reversible']
@@ -103,12 +111,18 @@ const offKey = (mode: PresetMode): 'heatOff' | 'coolOff' =>
 const known = (list: PickerEntity[], entityId: string): PickerEntity | undefined =>
   list.find((e) => e.entityId === entityId)
 
-function addSignal(entity: PickerEntity): void {
+function signalOf(entity: PickerEntity): PresenceSignal {
   const kind =
     entity.defaultKind === 'above' || entity.defaultKind === 'equals'
       ? entity.defaultKind
       : 'active'
-  form.value?.presenceSignals.push(newSignal(entity, kind))
+  return newSignal(entity, kind)
+}
+function addSignal(entity: PickerEntity): void {
+  form.value?.presenceSignals.push(signalOf(entity))
+}
+function addStopSignal(entity: PickerEntity): void {
+  form.value?.stopSignals.push(signalOf(entity))
 }
 function addOpening(entity: PickerEntity): void {
   form.value?.openings.push(entity.entityId)
@@ -116,8 +130,11 @@ function addOpening(entity: PickerEntity): void {
 function addDevice(entity: PickerEntity): void {
   form.value?.devices.push(emptyDevice(entity.entityId))
 }
-function signalErrors(i: number): Record<string, string | undefined> {
-  const key = (field: string): string | undefined => errors.value[`presenceSignals[${i}].${field}`]
+function signalErrors(
+  list: 'presenceSignals' | 'stopSignals',
+  i: number,
+): Record<string, string | undefined> {
+  const key = (field: string): string | undefined => errors.value[`${list}[${i}].${field}`]
   return {
     entityId: key('entityId'),
     kind: key('kind'),
@@ -293,7 +310,7 @@ async function remove(): Promise<void> {
           :model-value="signal"
           :entity="known(signalSources, signal.entityId)"
           :suggestions="areaNames"
-          :errors="signalErrors(i)"
+          :errors="signalErrors('presenceSignals', i)"
           @update:model-value="form.presenceSignals[i] = $event"
           @remove="form.presenceSignals.splice(i, 1)"
         />
@@ -309,6 +326,45 @@ async function remove(): Promise<void> {
           :label="t('signals.add')"
           data-test="add-signal"
           @select="addSignal"
+        />
+      </div>
+    </section>
+
+    <section class="card panel" data-test="stop-signals-section">
+      <div>
+        <h3>
+          {{ t('stopSignals.title') }}
+          <InfoTip :text="t('stopSignals.help')" />
+        </h3>
+        <p class="hint">{{ t('stopSignals.hint') }}</p>
+      </div>
+      <p v-if="errors['stopSignals']" class="err" role="alert">
+        {{ errors['stopSignals'] }}
+      </p>
+      <ul v-if="form.stopSignals.length" class="signal-list">
+        <SignalRow
+          v-for="(signal, i) in form.stopSignals"
+          :key="signal.entityId"
+          :model-value="signal"
+          :entity="known(signalSources, signal.entityId)"
+          :suggestions="areaNames"
+          purpose="stop"
+          :errors="signalErrors('stopSignals', i)"
+          @update:model-value="form.stopSignals[i] = $event"
+          @remove="form.stopSignals.splice(i, 1)"
+        />
+      </ul>
+      <p v-else class="muted" data-test="no-stop-signals">{{ t('stopSignals.none') }}</p>
+      <div>
+        <EntityPicker
+          variant="add"
+          :entities="signalSources"
+          :areas="areas"
+          :area-id="form.areaId"
+          :exclude="stopSignalIds"
+          :label="t('stopSignals.add')"
+          data-test="add-stop-signal"
+          @select="addStopSignal"
         />
       </div>
     </section>

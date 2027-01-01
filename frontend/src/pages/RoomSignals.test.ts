@@ -153,3 +153,22 @@ describe('presence signals of the room form', () => {
     expect(rows(wrapper)[0].text()).toContain('introuvable')
   })
 })
+
+describe('stop signals of the room form', () => {
+  it('adds, explains and saves a signal that keeps the room off', async () => {
+    const { wrapper } = await mountApp(`/rooms/${ID.parents}`)
+    const section = wrapper.find('[data-test="stop-signals-section"]')
+    expect(section.find('[data-test="no-stop-signals"]').exists()).toBe(true)
+    await section.find('[data-test="picker-trigger"]').trigger('click')
+    await section.find('[data-test="picker-show-all"]').setValue(true)
+    await section
+      .find('[data-test="picker-option"][data-entity-id="sensor.salon_tv_power"]')
+      .trigger('click')
+    expect(norm(section.text())).toContain('Coupée tant que la valeur dépasse 20 W')
+    await submit(wrapper)
+    expect(mockDb.rooms.find((r) => r.id === ID.parents)?.stopSignals).toEqual([
+      { entityId: 'sensor.salon_tv_power', kind: 'above', threshold: 20, value: null },
+    ])
+    expect(saved(ID.parents)).toEqual([])
+  })
+})

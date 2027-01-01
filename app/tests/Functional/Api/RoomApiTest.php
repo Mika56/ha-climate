@@ -428,6 +428,35 @@ final class RoomApiTest extends ApiTestCase
         $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 1, 'durationMinutes' => 5])->assertError(503, 'engine_unavailable');
     }
 
+    public function testARoomIsStoppedThroughTheEngine(): void
+    {
+        $id = $this->createRoom();
+        $this->engine()->answer('POST', '/internal/rooms/'.$id.'/stop', self::roomStatus($id));
+
+        $this->call('stopRoom', 'POST', '/api/rooms/'.$id.'/stop', ['untilMinuteOfDay' => 1320], self::asUser())->assertStatus(200);
+        self::assertSame(['actor' => 'Alice', 'untilMinuteOfDay' => 1320], $this->engine()->bodyOf('/internal/rooms/'.$id.'/stop'));
+        $this->call('stopRoom', 'POST', '/api/rooms/'.$id.'/stop', ['durationMinutes' => 60])->assertStatus(200);
+        self::assertSame(['actor' => 'api', 'durationMinutes' => 60], $this->engine()->bodyOf('/internal/rooms/'.$id.'/stop', 1));
+
+        $this->call('stopRoom', 'POST', '/api/rooms/'.$id.'/stop', [])->assertViolation('durationMinutes');
+        $this->call('stopRoom', 'POST', '/api/rooms/'.$id.'/stop', ['durationMinutes' => 60, 'untilMinuteOfDay' => 60])->assertViolation('untilMinuteOfDay');
+        $this->call('stopRoom', 'POST', '/api/rooms/0199e3a0-0000-7000-8000-000000000000/stop', ['durationMinutes' => 60])->assertError(404, 'not_found');
+
+        $this->engine()->answer('POST', '/internal/rooms/'.$id.'/stop', ['error' => 'paused', 'message' => 'HA Climate is paused.'], 409);
+        $this->call('stopRoom', 'POST', '/api/rooms/'.$id.'/stop', ['durationMinutes' => 60])->assertError(409, 'paused');
+    }
+
+    public function testStopSignalsAreSavedAndChecked(): void
+    {
+        $fire = ['entityId' => 'binary_sensor.fireplace', 'kind' => 'active', 'threshold' => null, 'value' => null];
+        $created = $this->call('createRoom', 'POST', '/api/rooms', self::roomBody(overrides: ['stopSignals' => [$fire]]))->assertStatus(201)->json();
+        self::assertSame([$fire], $created['stopSignals']);
+
+        $this->call('createRoom', 'POST', '/api/rooms', self::roomBody('Other', 'climate.other', ['stopSignals' => [$fire, $fire, ['entityId' => 'sensor.flue', 'kind' => 'above']]]))
+            ->assertViolation('stopSignals[1].entityId')
+            ->assertViolation('stopSignals[2].threshold');
+    }
+
     public function testBoostAndCancelAreRefusedWhileHaClimateIsPaused(): void
     {
         $id = $this->createRoom();

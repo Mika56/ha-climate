@@ -48,7 +48,8 @@ final readonly class RoomNormalizer
             'name' => $room->getName(),
             'areaId' => $room->getHaAreaId(),
             'temperatureSensor' => $room->getTemperatureSensor(),
-            'presenceSignals' => $this->presenceSignals($room),
+            'presenceSignals' => $this->signals($room->getPresenceSignals()),
+            'stopSignals' => $this->signals($room->getStopSignals()),
             'openings' => $room->getOpenings(),
             'vacancyDelaySeconds' => $room->getVacancyDelaySeconds(),
             'minimumPresenceSeconds' => $room->getMinimumPresenceSeconds(),
@@ -65,16 +66,18 @@ final readonly class RoomNormalizer
     }
 
     /**
+     * @param list<PresenceSignal> $signals
+     *
      * @return list<array{entityId: string, kind: string, threshold: float|null, value: string|null}>
      */
-    private function presenceSignals(Room $room): array
+    private function signals(array $signals): array
     {
         return array_map(static fn (PresenceSignal $signal): array => [
             'entityId' => (string) $signal->entityId,
             'kind' => $signal->kind->value,
             'threshold' => $signal->threshold,
             'value' => $signal->value,
-        ], $room->getPresenceSignals());
+        ], $signals);
     }
 
     /**

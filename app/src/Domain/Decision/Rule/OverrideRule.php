@@ -21,10 +21,11 @@ use App\Domain\Decision\RoomRuleInterface;
  *   switches a room on against the rules below it.
  * - Manual: the absolute target (or "off") chosen by the user wins over everything below, schedule included.
  *
- * Priority 500: the rules above it (season off 1000, no device 900, vacation 800, house empty 700, opening
- * 600) answer first and the override is then not even consulted: an open window or an empty house beats a
- * boost or a manual setting. The rules below it (room vacancy 400, schedule) are the "base" of a boost and
- * are ignored by a manual override.
+ * Priority 500: the rules above it (no device 900, stop 850, vacation 800, house empty 700, opening 600) answer
+ * first and the override is then not even consulted: an open window beats a boost or a manual setting. A boost
+ * asked for during an absence is not stopped by it, though: the vacation and house empty rules then step aside (see
+ * {@see ActiveOverride::$overridesAbsence}), and so does the room vacancy rule (400) for any boost. What remains
+ * below is the "base" of a boost and is ignored by a manual override. A stop is the business of {@see StopRule}.
  *
  * The override ends at its `endsAt` (always concrete, see {@see ActiveOverride}): the decision asks to be
  * evaluated again then, so the room falls back to the schedule with no event from Home Assistant.
@@ -41,7 +42,7 @@ final readonly class OverrideRule implements RoomRuleInterface
         $override = $context->facts->override;
         $mode = $context->mode();
 
-        if (null === $override || $override->hasEndedAt($context->now)) {
+        if (null === $override || OverrideType::Stop === $override->type || $override->hasEndedAt($context->now)) {
             return $next($context);
         }
 

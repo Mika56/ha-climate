@@ -67,8 +67,8 @@
     "network": "Network error: the add-on cannot be reached.",
     "fixFields": "Please fix the following fields:",
     "codes": {
-      "no_active_mode": "Nothing to boost: no device of this room works in the current season.",
-      "paused": "HA Climate is paused: resume it to boost a room.",
+      "no_active_mode": "Nothing to drive: no device of this room works in the current season.",
+      "paused": "HA Climate is paused: resume it to boost a room or turn it off.",
       "no_enabled_target": "No notification target is enabled.",
       "preset_in_use": "This preset is still used by a schedule or by a system rule.",
       "preset_exists": "A preset with this key already exists.",
@@ -93,7 +93,7 @@
     "banner": "HA Climate is paused: no action is sent, the history carries on.",
     "resume": "Resume",
     "simulation": "Simulation",
-    "boostDisabled": "Boosts are unavailable while HA Climate is paused.",
+    "boostDisabled": "Boosts and stops are unavailable while HA Climate is paused.",
     "pausedToast": "HA Climate is paused.",
     "resumedToast": "HA Climate has resumed."
   },
@@ -161,7 +161,10 @@
     "presentButOff": "Someone is here, but presence does not restart a slot that is off. A boost is added to a target: it is unavailable while the room is off.",
     "confirming": "Presence detected, taken into account at {time} if it lasts.",
     "startDeferred": "Start delayed until {time} to protect the device (anti-cycling).",
-    "stopDeferred": "Stop delayed until {time} to protect the device (anti-cycling)."
+    "stopDeferred": "Stop delayed until {time} to protect the device (anti-cycling).",
+    "stop": "Turn off",
+    "cancelStop": "Turn back on",
+    "stopTitle": "Room switched off on request"
   },
   "badge": {
     "windowOpen": "Window open · {duration}",
@@ -184,6 +187,14 @@
     "durationGroup": "Boost duration",
     "nextSlot": "Next slot",
     "start": "Start boost"
+  },
+  "stop": {
+    "titleHeat": "Turn the heating off",
+    "titleCool": "Turn the cooling off",
+    "group": "How long the room stays off",
+    "untilTime": "Until…",
+    "time": "Time to resume",
+    "start": "Turn the room off"
   },
   "alert": {
     "entity_unavailable": {
@@ -218,7 +229,9 @@
     "anti_cycling_min_on": "Stop delayed (anti-cycling: minimum run time).",
     "schedule_off": "Schedule: {preset} until {until}. This preset switches the room off.",
     "manual_override_off": "Switched off by hand: the room stays off, the schedule resumes at {until}.",
-    "room_vacant_off": "Room vacant since {since}: off until someone comes back."
+    "room_vacant_off": "Room vacant since {since}: off until someone comes back.",
+    "stopped": "Switched off on request: the schedule resumes at {until}.",
+    "stop_signal": "Off while “{entity}” is active."
   },
   "rooms": {
     "list": "Room list",
@@ -522,6 +535,18 @@
       "active": "Occupied while the entity is on (or playing).",
       "above": "Occupied while the value is above {threshold} {unit}.",
       "equals": "Occupied while the state is “{value}”."
+    }
+  },
+  "stopSignals": {
+    "title": "Stop signals",
+    "hint": "What tells that the room must stay off: a burning fireplace or stove, a virtual switch, a flue temperature sensor…",
+    "help": "The room is off as long as one of these signals is active, even during a boost, then it goes back to its schedule. An unavailable signal is ignored.",
+    "none": "No stop signal.",
+    "add": "Add a stop signal",
+    "hints": {
+      "active": "Off while the entity is on (or playing).",
+      "above": "Off while the value is above {threshold} {unit}.",
+      "equals": "Off while the state is “{value}”."
     }
   }
 }

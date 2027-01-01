@@ -21,6 +21,8 @@ final readonly class RoomFacts
         public ?float $heatingRatePerHour = null,
         public ?\DateTimeImmutable $occupiedAt = null,
         public bool $occupied = false,
+        /** Name of the entity that keeps the room off at the moment (a stop signal), if any. */
+        public ?string $stopSignal = null,
     ) {
     }
 
@@ -31,7 +33,7 @@ final readonly class RoomFacts
 
     public function withHouseEmptySince(?\DateTimeImmutable $houseEmptySince): self
     {
-        return new self($houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $this->override, $this->vacation, $this->currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied);
+        return new self($houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $this->override, $this->vacation, $this->currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied, $this->stopSignal);
     }
 
     /**
@@ -42,27 +44,27 @@ final readonly class RoomFacts
      */
     public function withRoomVacantSince(?\DateTimeImmutable $roomVacantSince, ?\DateTimeImmutable $occupiedAt = null, bool $occupied = false): self
     {
-        return new self($this->houseEmptySince, $roomVacantSince, $this->openingOpenSince, $this->override, $this->vacation, $this->currentTemperature, $this->heatingRatePerHour, $occupiedAt, $occupied);
+        return new self($this->houseEmptySince, $roomVacantSince, $this->openingOpenSince, $this->override, $this->vacation, $this->currentTemperature, $this->heatingRatePerHour, $occupiedAt, $occupied, $this->stopSignal);
     }
 
     public function withOpeningOpenSince(?\DateTimeImmutable $openingOpenSince): self
     {
-        return new self($this->houseEmptySince, $this->roomVacantSince, $openingOpenSince, $this->override, $this->vacation, $this->currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied);
+        return new self($this->houseEmptySince, $this->roomVacantSince, $openingOpenSince, $this->override, $this->vacation, $this->currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied, $this->stopSignal);
     }
 
     public function withOverride(?ActiveOverride $override): self
     {
-        return new self($this->houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $override, $this->vacation, $this->currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied);
+        return new self($this->houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $override, $this->vacation, $this->currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied, $this->stopSignal);
     }
 
     public function withVacation(?VacationPeriod $vacation): self
     {
-        return new self($this->houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $this->override, $vacation, $this->currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied);
+        return new self($this->houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $this->override, $vacation, $this->currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied, $this->stopSignal);
     }
 
     public function withCurrentTemperature(?Temperature $currentTemperature): self
     {
-        return new self($this->houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $this->override, $this->vacation, $currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied);
+        return new self($this->houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $this->override, $this->vacation, $currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied, $this->stopSignal);
     }
 
     /**
@@ -70,6 +72,14 @@ final readonly class RoomFacts
      */
     public function withHeatingRatePerHour(?float $heatingRatePerHour): self
     {
-        return new self($this->houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $this->override, $this->vacation, $this->currentTemperature, $heatingRatePerHour, $this->occupiedAt, $this->occupied);
+        return new self($this->houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $this->override, $this->vacation, $this->currentTemperature, $heatingRatePerHour, $this->occupiedAt, $this->occupied, $this->stopSignal);
+    }
+
+    /**
+     * @param string|null $stopSignal name of the entity that keeps the room off
+     */
+    public function withStopSignal(?string $stopSignal): self
+    {
+        return new self($this->houseEmptySince, $this->roomVacantSince, $this->openingOpenSince, $this->override, $this->vacation, $this->currentTemperature, $this->heatingRatePerHour, $this->occupiedAt, $this->occupied, $stopSignal);
     }
 }

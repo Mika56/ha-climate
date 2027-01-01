@@ -19,6 +19,25 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(TemperatureDelta::class)]
 final class ActiveOverrideTest extends TestCase
 {
+    public function testOnlyARunningBoostAskedForDuringAnAbsenceOverridesIt(): void
+    {
+        $now = new \DateTimeImmutable('2026-10-26 08:00');
+        $end = $now->modify('+1 hour');
+
+        self::assertTrue(ActiveOverride::boost(new TemperatureDelta(1.0), $end, overridesAbsence: true)->overridesAbsenceAt($now));
+        self::assertFalse(ActiveOverride::boost(new TemperatureDelta(1.0), $end, overridesAbsence: true)->overridesAbsenceAt($end));
+        self::assertFalse(ActiveOverride::boost(new TemperatureDelta(1.0), $end)->overridesAbsenceAt($now));
+
+        $this->expectException(InvalidValueException::class);
+        new ActiveOverride(OverrideType::Manual, null, new Temperature(20.0), $end, false, true);
+    }
+
+    public function testAStopHasNoTarget(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        new ActiveOverride(OverrideType::Stop, null, new Temperature(20.0), null, false);
+    }
+
     public function testBoost(): void
     {
         $endsAt = Fixtures::at('2026-10-26 09:00');

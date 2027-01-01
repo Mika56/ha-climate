@@ -21,6 +21,7 @@ final readonly class RoomRequest
      * @param list<DeviceRequest>            $devices
      * @param list<PresetTemperatureRequest> $presetTemperatures
      * @param list<PresenceSignalRequest>    $presenceSignals
+     * @param list<PresenceSignalRequest>    $stopSignals
      */
     public function __construct(
         #[Assert\NotBlank]
@@ -59,6 +60,9 @@ final readonly class RoomRequest
         public ?string $coolingScheduleRef = null,
         #[Assert\Regex(pattern: EntityIdPattern::ENTITY_ID)]
         public ?string $presenceSensor = null,
+        #[Assert\Count(max: Room::MAX_STOP_SIGNALS)]
+        #[Assert\Valid]
+        public array $stopSignals = [],
     ) {
     }
 

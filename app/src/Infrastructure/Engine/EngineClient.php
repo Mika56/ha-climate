@@ -71,7 +71,29 @@ final readonly class EngineClient
     }
 
     /**
-     * Cancels the boost or manual override of a room and returns its new status.
+     * Keeps a room off (see `POST /internal/rooms/{roomId}/stop`) and returns its new status. Exactly one of
+     * $durationMinutes and $untilMinuteOfDay must be given.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws EngineUnavailableException
+     * @throws EngineRejectedException
+     */
+    public function stop(string $roomId, ?int $durationMinutes, ?int $untilMinuteOfDay, string $actor): array
+    {
+        $body = ['actor' => $actor];
+        if (null !== $durationMinutes) {
+            $body['durationMinutes'] = $durationMinutes;
+        }
+        if (null !== $untilMinuteOfDay) {
+            $body['untilMinuteOfDay'] = $untilMinuteOfDay;
+        }
+
+        return $this->request('POST', \sprintf('/internal/rooms/%s/stop', rawurlencode($roomId)), ['json' => $body], true);
+    }
+
+    /**
+     * Cancels the boost, stop or manual override of a room and returns its new status.
      *
      * @return array<string, mixed>
      *

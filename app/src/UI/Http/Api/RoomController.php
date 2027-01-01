@@ -8,6 +8,7 @@ use App\Application\Api\IngressUser;
 use App\Application\Api\Input\BoostRequest;
 use App\Application\Api\Input\ReorderRoomsRequest;
 use App\Application\Api\Input\RoomRequest;
+use App\Application\Api\Input\StopRequest;
 use App\Application\Api\Room\RoomService;
 use App\Application\Api\Status\StatusService;
 use Symfony\Component\HttpFoundation\Response;
@@ -69,6 +70,12 @@ final readonly class RoomController
     public function boost(string $roomId, #[MapRequestPayload] BoostRequest $request, ?IngressUser $user): ApiJsonResponse
     {
         return new ApiJsonResponse($this->status->boost($roomId, $request, $user));
+    }
+
+    #[Route('/api/rooms/{roomId}/stop', name: 'api_rooms_stop', methods: ['POST'])]
+    public function stop(string $roomId, #[MapRequestPayload] StopRequest $request, ?IngressUser $user): ApiJsonResponse
+    {
+        return new ApiJsonResponse($this->status->stop($roomId, $request, $user));
     }
 
     #[Route('/api/rooms/{roomId}/override', name: 'api_rooms_cancel_override', methods: ['DELETE'])]

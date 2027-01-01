@@ -15,7 +15,8 @@ use App\Domain\Decision\RoomRuleInterface;
  * target, but only when it is more economical than what the rest of the chain decided (lower when heating,
  * higher when cooling). A vacancy preset the room is off for switches it off. Before the delay elapses, the
  * room asks to be evaluated again at that instant; so it does for the instant a visit in progress will have lasted
- * long enough to make the room occupied.
+ * long enough to make the room occupied. A running boost is an explicit request, so the vacancy does not lower it (what
+ * happens to a boost when everybody leaves is a setting of the room, applied before the rules).
  */
 final readonly class RoomVacancyRule implements RoomRuleInterface
 {
@@ -41,7 +42,7 @@ final readonly class RoomVacancyRule implements RoomRuleInterface
         }
 
         $mode = $context->mode();
-        if (null === $decision->target) {
+        if (null === $decision->target || true === $context->facts->override?->isBoostAt($context->now)) {
             return $decision;
         }
 

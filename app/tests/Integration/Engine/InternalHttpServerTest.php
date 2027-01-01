@@ -26,6 +26,7 @@ use App\Infrastructure\Engine\Http\NotificationTestRoute;
 use App\Infrastructure\Engine\Http\OverviewRoute;
 use App\Infrastructure\Engine\Http\ReloadRoute;
 use App\Infrastructure\Engine\Http\StatusRoute;
+use App\Infrastructure\Engine\Http\StopRoute;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -46,6 +47,7 @@ use Psr\Log\NullLogger;
 #[UsesClass(EngineTokenStore::class)]
 #[UsesClass(BoostRoute::class)]
 #[UsesClass(CancelOverrideRoute::class)]
+#[UsesClass(StopRoute::class)]
 #[UsesClass(ContextRoute::class)]
 #[UsesClass(DiscoveryRoute::class)]
 #[UsesClass(OverviewRoute::class)]

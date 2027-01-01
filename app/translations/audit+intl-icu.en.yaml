@@ -42,6 +42,8 @@ audit:
             opening_open {window or door open since {since}}
             boost {boost until {until}}
             manual_override {manual setting kept until {until}}
+            stopped {room switched off on request until {until}}
+            stop_signal {room off while “{entity}” is active}
             room_vacant {room empty since {since}, {preset} preset}
             season_off {season off}
             anti_cycling_min_off {anti-cycling, minimum off time not reached yet}
@@ -53,6 +55,8 @@ audit:
             reload {configuration changed}
             reconnect {reconnected to Home Assistant}
             boost {boost requested}
+            stop {stop requested}
+            stop_signal {{trigger_state, select, on {stop signal active} other {stop signal over}} ({trigger_entity})}
             override_cancelled {override cancelled}
             alert {alert opened or resolved}
             schedule {schedule slot change}
@@ -125,8 +129,10 @@ audit:
             heat {Manual setting kept: heating at {target, number} °C until {until}}
             cool {Manual setting kept: cooling at {target, number} °C until {until}}
             other {Manual setting kept until {until}}}
+        stop_started: 'Room switched off until {until}'
         cancelled: >-
             {type, select,
             boost {The boost was cancelled}
+            stop {The stop was cancelled}
             manual {The manual setting was cancelled}
             other {The override was cancelled}}

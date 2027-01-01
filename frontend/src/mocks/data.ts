@@ -202,6 +202,7 @@ export function buildRooms(): Room[] {
     areaId: s.area,
     temperatureSensor: `sensor.${s.slug}_temperature`,
     presenceSignals: s.signals.map((signal) => ({ ...signal })),
+    stopSignals: [],
     openings: s.openings,
     vacancyDelaySeconds: 1200,
     minimumPresenceSeconds: 0,

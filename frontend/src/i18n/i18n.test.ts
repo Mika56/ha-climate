@@ -38,6 +38,8 @@ const REASONS: Record<string, string[]> = {
   opening_open: ['since'],
   boost: ['delta', 'until'],
   manual_override: ['until'],
+  stopped: ['until'],
+  stop_signal: ['entity'],
   room_vacant: ['preset', 'since'],
   anti_cycling_min_off: [],
   anti_cycling_min_on: [],

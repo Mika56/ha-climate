@@ -18,7 +18,7 @@ use App\Infrastructure\Persistence\Repository\RoomRepository;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * The boost or manual override of the room that is in force now (and matches the active season's mode).
+ * The boost, stop or manual override of the room that is in force now (and matches the active season's mode).
  * A manual override without target means "off".
  */
 final readonly class ActiveOverrideContributor implements RoomFactContributorInterface
@@ -55,7 +55,10 @@ final readonly class ActiveOverrideContributor implements RoomFactContributorInt
                 throw new InvalidValueException('A boost requires a delta.');
             }
 
-            return ActiveOverride::boost(new TemperatureDelta($delta), $override->getEndsAt(), $override->isUntilNextSlot());
+            return ActiveOverride::boost(new TemperatureDelta($delta), $override->getEndsAt(), $override->isUntilNextSlot(), $override->isOverridingAbsence());
+        }
+        if (OverrideType::Stop === $override->getType()) {
+            return ActiveOverride::stop($override->getEndsAt() ?? throw new InvalidValueException('A stop requires an end.'));
         }
         if (null === $target) {
             return ActiveOverride::manualOff($override->getEndsAt(), $override->isUntilNextSlot());

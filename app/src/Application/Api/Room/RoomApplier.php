@@ -26,7 +26,8 @@ final readonly class RoomApplier
     {
         $room->rename(trim($request->name));
         $room->linkToArea($request->areaId);
-        $room->configureSensors($request->temperatureSensor, array_map(static fn (PresenceSignalRequest $signal): PresenceSignal => new PresenceSignal(new EntityId($signal->entityId), $signal->kind, $signal->threshold, $signal->value), $request->signals()), $request->openings);
+        $room->configureSensors($request->temperatureSensor, self::signals($request->signals()), $request->openings);
+        $room->configureStopSignals(self::signals($request->stopSignals));
         $room->configureDelays($request->vacancyDelaySeconds, $request->windowCutDelaySeconds, $request->windowNotifyDelaySeconds, $request->minimumPresenceSeconds);
         $room->changeBoostOnDeparture($request->boostOnDeparture);
         $room->configurePreheat($request->preheatEnabled, $request->preheatMaxMinutes);
@@ -37,6 +38,16 @@ final readonly class RoomApplier
         $this->syncPresetTemperatures($room, $request, $presets);
         // A backup from before the off setting may lack some; the API checker lets none through.
         $room->switchOffMissingPresets($presets);
+    }
+
+    /**
+     * @param list<PresenceSignalRequest> $signals
+     *
+     * @return list<PresenceSignal>
+     */
+    private static function signals(array $signals): array
+    {
+        return array_map(static fn (PresenceSignalRequest $signal): PresenceSignal => new PresenceSignal(new EntityId($signal->entityId), $signal->kind, $signal->threshold, $signal->value), $signals);
     }
 
     private function syncDevices(Room $room, RoomRequest $request): void

@@ -53,18 +53,10 @@ final readonly class BoostRoute implements InternalRouteInterface
     {
         try {
             $roomId = OverrideRouteSupport::roomId($request);
+            $body = OverrideRouteSupport::body($request, self::KEYS);
+            $actor = OverrideRouteSupport::actor($body);
         } catch (DomainExceptionInterface $e) {
             return OverrideRouteSupport::badRequest($e->getMessage());
-        }
-
-        $body = json_decode($request->getBody()->buffer(), true);
-        if (!\is_array($body) || ([] !== $body && array_is_list($body))) {
-            return OverrideRouteSupport::badRequest('The body must be a JSON object.');
-        }
-
-        $unknown = array_diff(array_keys($body), self::KEYS);
-        if ([] !== $unknown) {
-            return OverrideRouteSupport::badRequest(\sprintf('Unknown field "%s".', implode('", "', array_map(strval(...), $unknown))));
         }
 
         $delta = $body['delta'] ?? null;
@@ -88,13 +80,8 @@ final readonly class BoostRoute implements InternalRouteInterface
             return OverrideRouteSupport::badRequest('Give "durationMinutes" or set "untilNextSlot".');
         }
 
-        $actor = $body['actor'] ?? self::DEFAULT_ACTOR;
-        if (!\is_string($actor) || '' === trim($actor) || mb_strlen($actor) > 128) {
-            return OverrideRouteSupport::badRequest('"actor" must be a string of 1 to 128 characters.');
-        }
-
         try {
-            $status = $this->commands->boost($roomId, new TemperatureDelta((float) $delta), $duration, $untilNextSlot, trim($actor));
+            $status = $this->commands->boost($roomId, new TemperatureDelta((float) $delta), $duration, $untilNextSlot, $actor);
         } catch (OverrideRejectedException $e) {
             return OverrideRouteSupport::rejected($e);
         }

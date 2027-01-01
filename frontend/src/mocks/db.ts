@@ -179,6 +179,11 @@ export function computeStatus(
     target += mode === 'cool' ? -(override.delta ?? 0) : (override.delta ?? 0)
     running = true
     reason = { code: 'reason.boost', params: { delta: override.delta, until: override.endsAt } }
+  } else if (override?.type === 'stop') {
+    decisionMode = 'off'
+    target = null
+    running = false
+    reason = { code: 'reason.stopped', params: { until: override.endsAt } }
   } else if (override?.type === 'manual') {
     target = override.target
     running = true

@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Application\Engine\Override;
 
 use App\Application\Engine\Audit\AuditLogger;
+use App\Application\Engine\EngineSnapshot;
 use App\Application\Engine\EngineSnapshotFactory;
+use App\Application\Engine\Facts\HouseEmptyContributor;
 use App\Application\Engine\State\TimeAnchorResolver;
 use App\Domain\Climate\HvacMode;
 use App\Domain\Climate\Temperature;
 use App\Domain\Climate\TemperatureDelta;
 use App\Domain\Decision\OverrideType;
+use App\Domain\Decision\RoomConfiguration;
 use App\Domain\Room\RoomId;
+use App\Domain\Schedule\MinuteOfDay;
 use App\Infrastructure\Persistence\Entity\Room;
 use App\Infrastructure\Persistence\Entity\RoomOverride;
 use App\Infrastructure\Persistence\Enum\ActorType;
@@ -20,8 +24,8 @@ use App\Infrastructure\Persistence\Repository\RoomRepository;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * Creates and cancels the boost / manual override of a room, and audits it. A room has at most one override:
- * a new one replaces the previous one. While HA Climate is paused a boost cannot be started nor cancelled.
+ * Creates and cancels the boost / stop / manual override of a room, and audits it. A room has at most one override:
+ * a new one replaces the previous one. While HA Climate is paused nothing can be started nor cancelled.
  *
  * The end of an override is always resolved to a concrete instant here. "Until the next slot" becomes the
  * start of the next schedule slot as it is known now, so that restarting the engine, or the schedule
@@ -43,26 +47,15 @@ final readonly class OverrideManager
      * Boosts the room by $delta in the active season's mode, for $durationMinutes and/or until the next
      * schedule slot (whichever comes first when both are given).
      *
+     * A boost asked for while nobody is home or during a vacation is there to prepare a return: it is marked so
+     * that the absence does not stop it.
+     *
      * @throws OverrideRejectedException
      */
     public function startBoost(RoomId $roomId, TemperatureDelta $delta, ?int $durationMinutes, bool $untilNextSlot, string $actor): void
     {
-        $snapshot = $this->snapshots->create();
+        [$snapshot, $room, $entity, $mode] = $this->drivableRoom($roomId);
         $configuration = $snapshot->configuration;
-        $room = $configuration->room($roomId);
-        $entity = $this->entity($roomId);
-        if (null === $room || null === $entity) {
-            throw new OverrideRejectedException(OverrideRejectedException::ROOM_NOT_FOUND, 'The room does not exist.');
-        }
-
-        if ($configuration->paused) {
-            throw new OverrideRejectedException(OverrideRejectedException::PAUSED, 'HA Climate is paused: nothing can be boosted.');
-        }
-
-        $mode = $configuration->season->activeHvacMode();
-        if (!$room->hasDeviceFor($mode)) {
-            throw new OverrideRejectedException(OverrideRejectedException::NO_ACTIVE_MODE, 'The room has nothing to boost in the current season.');
-        }
 
         $endsAt = null;
         if (null !== $durationMinutes) {
@@ -82,7 +75,7 @@ final readonly class OverrideManager
             throw new OverrideRejectedException(OverrideRejectedException::NO_END, 'A boost needs a duration or the until-next-slot flag.');
         }
 
-        $this->overrides->replaceForRoom(RoomOverride::boost($entity, $mode, $delta->toFloat(), $snapshot->now, $endsAt, $untilNextSlot, $actor));
+        $this->overrides->replaceForRoom(RoomOverride::boost($entity, $mode, $delta->toFloat(), $snapshot->now, $endsAt, $untilNextSlot, $actor, self::isAbsence($snapshot)));
         $this->audit->log(ActorType::User, 'override', 'audit.override.boost_started', [
             'mode' => $mode->value,
             'delta' => $delta->toFloat(),
@@ -91,6 +84,32 @@ final readonly class OverrideManager
             'durationMinutes' => $durationMinutes,
             'untilNextSlot' => $untilNextSlot,
         ], $actor);
+    }
+
+    /**
+     * Keeps the room off for $durationMinutes, or until the next time it is $untilMinuteOfDay (minute of the day,
+     * in the time zone of Home Assistant).
+     *
+     * @throws OverrideRejectedException
+     */
+    public function startStop(RoomId $roomId, ?int $durationMinutes, ?int $untilMinuteOfDay, string $actor): void
+    {
+        [$snapshot, , $entity, $mode] = $this->drivableRoom($roomId);
+
+        if (null !== $untilMinuteOfDay) {
+            $at = MinuteOfDay::assert($untilMinuteOfDay);
+            $endsAt = $snapshot->now->setTime(intdiv($at, 60), $at % 60);
+            if ($endsAt <= $snapshot->now) {
+                $endsAt = $snapshot->now->modify('+1 day')->setTime(intdiv($at, 60), $at % 60);
+            }
+        } elseif (null !== $durationMinutes) {
+            $endsAt = $snapshot->now->modify(\sprintf('+%d minutes', $durationMinutes));
+        } else {
+            throw new OverrideRejectedException(OverrideRejectedException::NO_END, 'A stop needs a duration or a time.');
+        }
+
+        $this->overrides->replaceForRoom(RoomOverride::stop($entity, $mode, $snapshot->now, $endsAt, $actor));
+        $this->audit->log(ActorType::User, 'override', 'audit.override.stop_started', ['until' => $endsAt->format(\DATE_ATOM)], $roomId, [], $actor);
     }
 
     /**
@@ -120,7 +139,7 @@ final readonly class OverrideManager
     }
 
     /**
-     * Removes the boost or manual override of the room.
+     * Removes the boost, stop or manual override of the room.
      *
      * @throws OverrideRejectedException when the room does not exist or has no override in force
      */
@@ -145,12 +164,50 @@ final readonly class OverrideManager
             }
         }
         if (null === $active) {
-            throw new OverrideRejectedException(OverrideRejectedException::NO_ACTIVE_OVERRIDE, 'The room has no boost or manual override in force.');
+            throw new OverrideRejectedException(OverrideRejectedException::NO_ACTIVE_OVERRIDE, 'The room has no boost, stop or manual override in force.');
         }
 
         $this->audit->log(ActorType::User, 'override', 'audit.override.cancelled', ['type' => $active->getType()->value], $roomId, [], $actor);
 
         return $active->getType();
+    }
+
+    /**
+     * The room, provided something can be asked of it now.
+     *
+     * @return array{EngineSnapshot, RoomConfiguration, Room, HvacMode}
+     *
+     * @throws OverrideRejectedException
+     */
+    private function drivableRoom(RoomId $roomId): array
+    {
+        $snapshot = $this->snapshots->create();
+        $configuration = $snapshot->configuration;
+        $room = $configuration->room($roomId);
+        $entity = $this->entity($roomId);
+        if (null === $room || null === $entity) {
+            throw new OverrideRejectedException(OverrideRejectedException::ROOM_NOT_FOUND, 'The room does not exist.');
+        }
+        if ($configuration->paused) {
+            throw new OverrideRejectedException(OverrideRejectedException::PAUSED, 'HA Climate is paused: the rooms cannot be driven.');
+        }
+        $mode = $configuration->season->activeHvacMode();
+        if (!$room->hasDeviceFor($mode)) {
+            throw new OverrideRejectedException(OverrideRejectedException::NO_ACTIVE_MODE, 'The room has nothing to drive in the current season.');
+        }
+
+        return [$snapshot, $room, $entity, $mode];
+    }
+
+    /**
+     * Whether the household is away now: a vacation is running, or none of the tracked persons is home.
+     */
+    private static function isAbsence(EngineSnapshot $snapshot): bool
+    {
+        $configuration = $snapshot->configuration;
+
+        return true === $configuration->vacation?->isActiveAt($snapshot->now)
+            || null !== HouseEmptyContributor::emptySince($configuration->trackedPersons, $snapshot->states);
     }
 
     private function entity(RoomId $roomId): ?Room

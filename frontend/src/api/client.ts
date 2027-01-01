@@ -26,7 +26,7 @@ export const api = createApi()
 
 /** Endpoints answered by the engine process: a success there proves the engine is back. */
 const ENGINE_BACKED =
-  /\/api\/(status|discovery|rooms\/[^/]+\/(boost|override)|notifications\/test)$/
+  /\/api\/(status|discovery|rooms\/[^/]+\/(boost|stop|override)|notifications\/test)$/
 
 interface Result<T> {
   data?: T

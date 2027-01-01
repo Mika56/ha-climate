@@ -55,6 +55,12 @@ final class RoomOverride
     #[ORM\Column(type: 'datetime_immutable', nullable: true)]
     private ?\DateTimeImmutable $departureAskedAt = null;
 
+    /**
+     * Whether a boost was asked for while the household was away, and nobody has come home since.
+     */
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $overridesAbsence = false;
+
     private function __construct(
         Room $room,
         OverrideType $type,
@@ -93,12 +99,24 @@ final class RoomOverride
         ?\DateTimeImmutable $endsAt,
         bool $untilNextSlot,
         string $actor,
+        bool $overridesAbsence = false,
     ): self {
         if (null === $endsAt && !$untilNextSlot) {
             throw new \InvalidArgumentException('A boost needs an end date or must last until the next slot.');
         }
 
-        return new self($room, OverrideType::Boost, $delta, null, $mode, $startedAt, $endsAt, $untilNextSlot, $actor);
+        $boost = new self($room, OverrideType::Boost, $delta, null, $mode, $startedAt, $endsAt, $untilNextSlot, $actor);
+        $boost->overridesAbsence = $overridesAbsence;
+
+        return $boost;
+    }
+
+    /**
+     * A stop keeps the room off until a given time.
+     */
+    public static function stop(Room $room, HvacMode $mode, \DateTimeImmutable $startedAt, \DateTimeImmutable $endsAt, string $actor): self
+    {
+        return new self($room, OverrideType::Stop, null, null, $mode, $startedAt, $endsAt, false, $actor);
     }
 
     /**
@@ -164,6 +182,16 @@ final class RoomOverride
     public function getActor(): string
     {
         return $this->actor;
+    }
+
+    public function isOverridingAbsence(): bool
+    {
+        return $this->overridesAbsence;
+    }
+
+    public function absenceEnded(): void
+    {
+        $this->overridesAbsence = false;
     }
 
     public function getDepartureAskedAt(): ?\DateTimeImmutable

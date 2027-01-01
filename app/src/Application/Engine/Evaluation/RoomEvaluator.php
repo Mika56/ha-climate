@@ -11,6 +11,7 @@ use App\Application\Engine\Command\CommandExecutor;
 use App\Application\Engine\EngineSnapshot;
 use App\Application\Engine\EngineSnapshotFactory;
 use App\Application\Engine\Facts\RoomFactsBuilder;
+use App\Application\Engine\Override\AbsenceBoostHandler;
 use App\Application\Engine\Override\BoostDepartureHandler;
 use App\Application\Engine\State\TimeAnchorResolver;
 use App\Application\Engine\Timer\TimerScheduler;
@@ -49,6 +50,7 @@ final class RoomEvaluator
         private readonly LoggerInterface $logger,
         private readonly RoomAlertsProvider $alerts,
         private readonly BoostDepartureHandler $boostDepartures,
+        private readonly AbsenceBoostHandler $absenceBoosts,
     ) {
         $this->mutex = new LocalMutex();
     }
@@ -94,7 +96,8 @@ final class RoomEvaluator
     {
         $season = $snapshot->configuration->season;
         $schedule = $snapshot->configuration->scheduleFor($room, $season->activeHvacMode());
-        $facts = $this->boostDepartures->endIfDeparted($room, $this->factsBuilder->build($room, $snapshot), $snapshot);
+        $facts = $this->absenceBoosts->settle($room, $this->factsBuilder->build($room, $snapshot), $snapshot);
+        $facts = $this->boostDepartures->endIfDeparted($room, $facts, $snapshot);
 
         $decision = $this->resolver->resolve(new RoomEvaluationContext(
             $snapshot->now,

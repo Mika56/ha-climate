@@ -7,6 +7,7 @@ namespace App\Application\Api\Status;
 use App\Application\Api\Exception\NotFoundException;
 use App\Application\Api\IngressUser;
 use App\Application\Api\Input\BoostRequest;
+use App\Application\Api\Input\StopRequest;
 use App\Infrastructure\Engine\EngineClient;
 use App\Infrastructure\Engine\EngineRejectedException;
 use App\Infrastructure\Engine\EngineUnavailableException;
@@ -14,7 +15,7 @@ use App\Infrastructure\Persistence\Repository\RoomRepository;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * What the engine decides and does right now: the status of the rooms, boosts and their cancellation. The
+ * What the engine decides and does right now: the status of the rooms, boosts, stops and their cancellation. The
  * engine is the only decider; the web side checks the room exists and passes the Home Assistant user as actor.
  */
 final readonly class StatusService
@@ -60,6 +61,20 @@ final readonly class StatusService
         $this->assertRoomExists($roomId);
 
         return self::normalize($this->engine->boost($roomId, $request->delta, $request->durationMinutes, $request->untilNextSlot, self::actor($user)));
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws NotFoundException
+     * @throws EngineUnavailableException
+     * @throws EngineRejectedException
+     */
+    public function stop(string $roomId, StopRequest $request, ?IngressUser $user): array
+    {
+        $this->assertRoomExists($roomId);
+
+        return self::normalize($this->engine->stop($roomId, $request->durationMinutes, $request->untilMinuteOfDay, self::actor($user)));
     }
 
     /**

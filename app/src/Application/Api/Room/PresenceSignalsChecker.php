@@ -10,7 +10,7 @@ use App\Domain\Room\PresenceSignal;
 use App\Domain\Room\PresenceSignalKind;
 
 /**
- * The rules on the presence signals of a room that depend on several fields: the domain of an `active` signal,
+ * The rules on the presence and stop signals of a room that depend on several fields: the domain of an `active` signal,
  * the threshold and the value that go with the kind, and no entity twice. Shared by the room API and the
  * restore of a backup, which only differ by the path of the violations.
  */

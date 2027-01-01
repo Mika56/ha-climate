@@ -108,6 +108,33 @@ describe('OverviewPage', () => {
     expect(card(wrapper, 'Salon').text()).toContain('prochain créneau')
   })
 
+  it('turns a room off for a while, or until a time, and back on', async () => {
+    const { wrapper } = await mountApp('/')
+    const salon = card(wrapper, 'Salon')
+    await salon.find('[data-test="stop-open"]').trigger('click')
+    expect(salon.find('[data-test="boost-open"]').exists()).toBe(false)
+    await salon.find('[data-test="stop-choice-60"]').trigger('click')
+    await salon.find('[data-test="stop-confirm"]').trigger('click')
+    await settle()
+    expect(mockDb.overrides[ID.salon]).toMatchObject({ type: 'stop' })
+    const stopped = card(wrapper, 'Salon')
+    expect(stopped.find('[data-test="override"]').text()).toContain('Pièce coupée à la demande')
+    expect(stopped.find('[data-test="override-no-effect"]').exists()).toBe(false)
+    expect(stopped.find('[data-test="stop-open"]').exists()).toBe(false)
+    expect(stopped.find('[data-test="boost-open"]').exists()).toBe(false)
+    await stopped.find('[data-test="cancel-override"]').trigger('click')
+    await settle()
+    expect(mockDb.overrides[ID.salon]).toBeUndefined()
+
+    await salon.find('[data-test="stop-open"]').trigger('click')
+    await salon.find('[data-test="stop-choice-time"]').trigger('click')
+    await salon.find('[data-test="stop-time"]').setValue('21:30')
+    await salon.find('[data-test="stop-confirm"]').trigger('click')
+    await settle()
+    const end = new Date(mockDb.overrides[ID.salon].endsAt ?? '')
+    expect([end.getHours(), end.getMinutes()]).toEqual([21, 30])
+  })
+
   it('cancels a boost and a manual override', async () => {
     const { wrapper } = await mountApp('/')
     await card(wrapper, 'Chambre enfant').find('[data-test="cancel-override"]').trigger('click')
@@ -213,7 +240,7 @@ describe('OverviewPage', () => {
     await salon.find('[data-test="boost-open"]').trigger('click')
     await salon.find('[data-test="boost-confirm"]').trigger('click')
     await settle()
-    expect(wrapper.find('.toasts').text()).toContain('Rien à booster')
+    expect(wrapper.find('.toasts').text()).toContain('Rien à piloter')
   })
 
   it('switches the season and reflects the change', async () => {
@@ -257,7 +284,7 @@ describe('OverviewPage', () => {
     const boost = salon.find('[data-test="boost-open"]')
     expect(boost.attributes('disabled')).toBeDefined()
     expect(boost.attributes('title')).toBe(
-      'Le boost est indisponible tant que HA Climate est en pause.',
+      'Le boost et l’arrêt sont indisponibles tant que HA Climate est en pause.',
     )
     expect(
       card(wrapper, 'Chambre enfant').find('[data-test="cancel-override"]').attributes('disabled'),

@@ -21,4 +21,14 @@ final readonly class EntityState
         public StateContext $context,
     ) {
     }
+
+    /**
+     * The name shown to people: the friendly name when there is one, the entity id otherwise.
+     */
+    public function name(): string
+    {
+        $name = $this->attributes['friendly_name'] ?? null;
+
+        return \is_string($name) && '' !== trim($name) ? $name : $this->entityId;
+    }
 }

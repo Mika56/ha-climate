@@ -16,6 +16,7 @@ use App\Infrastructure\Engine\Http\CancelOverrideRoute;
 use App\Infrastructure\Engine\Http\InternalHttpServer;
 use App\Infrastructure\Engine\Http\InternalRouter;
 use App\Infrastructure\Engine\Http\OverrideRouteSupport;
+use App\Infrastructure\Engine\Http\StopRoute;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\UsesNamespace;
@@ -26,6 +27,7 @@ use PHPUnit\Framework\Attributes\UsesNamespace;
 #[CoversClass(BoostRoute::class)]
 #[CoversClass(CancelOverrideRoute::class)]
 #[CoversClass(OverrideRouteSupport::class)]
+#[CoversClass(StopRoute::class)]
 #[CoversClass(InternalRouter::class)]
 #[UsesNamespace('App\Application')]
 #[UsesNamespace('App\Domain')]
@@ -195,6 +197,47 @@ final class OverrideRoutesTest extends EngineTestCase
         self::assertSame('POST', $wrongMethod->getHeader('allow'));
         self::assertSame(404, $this->send('POST', '/internal/rooms/'.$this->roomId.'/boost/extra', '{}')->getStatus());
         self::assertSame(404, $this->send('POST', '/internal/rooms//boost', '{}')->getStatus());
+    }
+
+    public function testTheRoomIsStoppedUntilATime(): void
+    {
+        self::assertSame(401, $this->send('POST', $this->stopPath(), '{"durationMinutes":60}', null)->getStatus());
+
+        $response = $this->send('POST', $this->stopPath(), '{"untilMinuteOfDay":1320,"actor":"alice"}');
+
+        self::assertSame(200, $response->getStatus());
+        $payload = $this->json($response);
+        self::assertSame(['mode' => 'off', 'target' => null, 'reason' => ['code' => 'reason.stopped', 'params' => ['until' => '2026-10-26T22:00:00+01:00']]], $payload['decision']);
+        self::assertIsArray($payload['override']);
+        self::assertSame('stop', $payload['override']['type']);
+
+        $unknown = $this->send('POST', '/internal/rooms/ghost/stop', '{"durationMinutes":60}');
+        self::assertSame(404, $unknown->getStatus());
+    }
+
+    #[DataProvider('invalidStops')]
+    public function testAnInvalidStopIsRefusedWithA400(string $body): void
+    {
+        self::assertSame(400, $this->send('POST', $this->stopPath(), $body)->getStatus());
+        self::assertSame([], $this->auditEntries('audit.override.stop_started'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function invalidStops(): iterable
+    {
+        yield 'not json' => ['nope'];
+        yield 'no end' => ['{}'];
+        yield 'two ends' => ['{"durationMinutes":60,"untilMinuteOfDay":60}'];
+        yield 'duration too long' => ['{"durationMinutes":1441}'];
+        yield 'time as text' => ['{"untilMinuteOfDay":"22:00"}'];
+        yield 'time out of the day' => ['{"untilMinuteOfDay":1440}'];
+    }
+
+    private function stopPath(): string
+    {
+        return '/internal/rooms/'.$this->roomId.'/stop';
     }
 
     private function boostPath(): string

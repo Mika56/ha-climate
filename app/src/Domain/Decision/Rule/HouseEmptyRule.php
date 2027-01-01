@@ -15,7 +15,7 @@ use App\Domain\Decision\RoomRuleInterface;
  * brought down to the absent preset (never above what the room would otherwise get: a room already off or
  * already more economical stays as it is; an absent preset the room is off for switches it off). Before the
  * delay, the room carries on and asks to be evaluated again the instant the delay elapses, so no Home Assistant
- * event is needed.
+ * event is needed. A boost asked for during the absence, to warm the house up before coming back, wins.
  */
 final readonly class HouseEmptyRule implements RoomRuleInterface
 {
@@ -27,7 +27,7 @@ final readonly class HouseEmptyRule implements RoomRuleInterface
     public function apply(RoomEvaluationContext $context, callable $next): Decision
     {
         $since = $context->facts->houseEmptySince;
-        if (null === $since) {
+        if (null === $since || true === $context->facts->override?->overridesAbsenceAt($context->now)) {
             return $next($context);
         }
 

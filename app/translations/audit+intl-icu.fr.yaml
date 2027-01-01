@@ -42,6 +42,8 @@ audit:
             opening_open {fenêtre ou porte ouverte depuis {since}}
             boost {boost jusqu’à {until}}
             manual_override {réglage manuel conservé jusqu’à {until}}
+            stopped {pièce coupée à la demande jusqu’à {until}}
+            stop_signal {pièce coupée tant que « {entity} » est actif}
             room_vacant {pièce inoccupée depuis {since}, préréglage {preset}}
             season_off {saison coupée}
             anti_cycling_min_off {anti-cyclage, durée d’arrêt minimale pas encore écoulée}
@@ -53,6 +55,8 @@ audit:
             reload {configuration modifiée}
             reconnect {reconnexion à Home Assistant}
             boost {boost demandé}
+            stop {arrêt demandé}
+            stop_signal {{trigger_state, select, on {signal d’arrêt actif} other {fin du signal d’arrêt}} ({trigger_entity})}
             override_cancelled {dérogation annulée}
             alert {alerte ouverte ou levée}
             schedule {changement de créneau du planning}
@@ -125,8 +129,10 @@ audit:
             heat {Réglage manuel conservé : chauffage à {target, number} °C jusqu’à {until}}
             cool {Réglage manuel conservé : climatisation à {target, number} °C jusqu’à {until}}
             other {Réglage manuel conservé jusqu’à {until}}}
+        stop_started: 'Pièce coupée jusqu’à {until}'
         cancelled: >-
             {type, select,
             boost {Le boost a été annulé}
+            stop {L’arrêt de la pièce a été annulé}
             manual {Le réglage manuel a été annulé}
             other {La surcharge a été annulée}}
