@@ -109,7 +109,7 @@ final class RoomEvaluator
         $trigger = EvaluationTrigger::describe($cause, $room, $snapshot);
         $this->audit->logDecisionChange($room->id, $decision, $trigger, $snapshot->configuration->paused ? $season : null);
         $this->executor->execute($room, $decision, $snapshot, $trigger);
-        $this->publisher->publish($this->statusFactory->create($room, $decision, $facts, $snapshot, $this->alerts->forRoom($room->id, $snapshot->now->getTimezone())));
+        $this->publisher->publish($this->statusFactory->create($room, $decision, $facts, $snapshot, $this->alerts->forRoom($room->id, $snapshot->now->getTimezone()), $this->executor->deferred()));
         $this->armNextBoundary($room, $schedule, $decision, $snapshot);
         $this->boostDepartures->askIfDeparted($room, $facts, $decision, $snapshot);
     }

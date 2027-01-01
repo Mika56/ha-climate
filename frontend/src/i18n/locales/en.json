@@ -152,19 +152,28 @@
     "recent": "Latest decisions",
     "paused": "Paused",
     "active": "Active",
-    "applied": "Active setting:"
+    "applied": "Active setting:",
+    "boostTitle": "Boost {delta} running",
+    "manualTitle": "Manual change: {target}",
+    "overrideEnds": "Ends at {time}, {remaining} left",
+    "overrideEndsNextSlot": "Until the next slot",
+    "overrideNoEffect": "No effect for now, see the reason below.",
+    "presentButOff": "Someone is here, but presence does not restart a slot that is off. A boost is added to a target: it is unavailable while the room is off.",
+    "confirming": "Presence detected, taken into account at {time} if it lasts.",
+    "startDeferred": "Start delayed until {time} to protect the device (anti-cycling).",
+    "stopDeferred": "Stop delayed until {time} to protect the device (anti-cycling)."
   },
   "badge": {
     "windowOpen": "Window open · {duration}",
     "sensorUnavailable": "Sensor unavailable",
     "deviceUnresponsive": "Device not responding",
-    "manual": "Manual change · {until}",
-    "boost": "Boost {delta} · {until}",
     "vacant": "Vacant · {duration}",
     "houseEmpty": "House empty",
     "vacation": "Vacation",
     "preheat": "Preheating",
-    "antiCycling": "Anti-cycling"
+    "antiCycling": "Anti-cycling",
+    "occupied": "Presence detected",
+    "confirming": "Presence to confirm"
   },
   "boost": {
     "titleHeat": "Raise the target by",
@@ -206,7 +215,10 @@
     "manual_override": "Target changed on the device: the schedule resumes at {until}.",
     "room_vacant": "Room vacant since {since}: {preset} until someone comes back.",
     "anti_cycling_min_off": "Start delayed (anti-cycling: minimum off time).",
-    "anti_cycling_min_on": "Stop delayed (anti-cycling: minimum run time)."
+    "anti_cycling_min_on": "Stop delayed (anti-cycling: minimum run time).",
+    "schedule_off": "Schedule: {preset} until {until}. This preset switches the room off.",
+    "manual_override_off": "Switched off by hand: the room stays off, the schedule resumes at {until}.",
+    "room_vacant_off": "Room vacant since {since}: off until someone comes back."
   },
   "rooms": {
     "list": "Room list",

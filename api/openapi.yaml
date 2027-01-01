@@ -858,7 +858,7 @@ components:
           type: array
           items:
             type: object
-            required: [entityId, role, state, targetTemperature, currentTemperature]
+            required: [entityId, role, state, targetTemperature, currentTemperature, deferredUntil]
             properties:
               entityId: { $ref: '#/components/schemas/EntityId' }
               role: { $ref: '#/components/schemas/DeviceRole' }
@@ -866,13 +866,21 @@ components:
               targetTemperature: { type: ['number', 'null'] }
               currentTemperature: { type: ['number', 'null'] }
               running: { type: ['boolean', 'null'], description: 'From hvac_action (heating/cooling) when the device reports it.' }
+              deferredUntil: { type: ['string', 'null'], format: date-time, description: 'Set while a command is held back by the anti short-cycling protection.' }
         facts:
           type: object
           description: Runtime facts behind the decision (for badges).
-          required: [openingOpenSince, roomVacantSince, houseEmptySince, heatingRatePerHour]
+          required: [openingOpenSince, roomVacantSince, presence, occupiedAt, houseEmptySince, heatingRatePerHour]
           properties:
             openingOpenSince: { type: ['string', 'null'], format: date-time }
             roomVacantSince: { type: ['string', 'null'], format: date-time }
+            presence:
+              type: ['string', 'null']
+              enum: [occupied, confirming, vacant, null]
+              description: >-
+                What the presence signals of the room say. `confirming`: somebody is there, but not yet for the
+                minimum presence, so the room still counts as vacant. Null without usable signal.
+            occupiedAt: { type: ['string', 'null'], format: date-time, description: 'While confirming, when the room will count as occupied.' }
             houseEmptySince: { type: ['string', 'null'], format: date-time }
             heatingRatePerHour: { type: ['number', 'null'] }
         alerts:

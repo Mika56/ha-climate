@@ -35,6 +35,8 @@ export interface Formatter {
   number: (value: number, digits?: number) => string
   /** Minutes elapsed between `iso` and `now`. */
   since: (iso: string, now: Date) => string
+  /** Minutes left between `now` and `iso`. */
+  remaining: (iso: string, now: Date) => string
 }
 
 export function createFormatter(locale: Locale, timeZone: string | null): Formatter {
@@ -62,5 +64,6 @@ export function createFormatter(locale: Locale, timeZone: string | null): Format
     number: (value, digits = 0) =>
       new Intl.NumberFormat(tag, { maximumFractionDigits: digits }).format(value),
     since: (iso, now) => formatMinutes((now.getTime() - new Date(iso).getTime()) / 60000),
+    remaining: (iso, now) => formatMinutes((new Date(iso).getTime() - now.getTime()) / 60000),
   }
 }

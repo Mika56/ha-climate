@@ -33,7 +33,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  */
 final class CommandExecutor
 {
-    /** @var array<string, string> deferred-until (ATOM) per device, to audit a postponement only once */
+    /** @var array<string, \DateTimeImmutable> deferred-until per device, to audit a postponement only once and to show it */
     private array $deferrals = [];
 
     /**
@@ -66,6 +66,7 @@ final class CommandExecutor
         foreach ($room->devices as $device) {
             $current = $snapshot->states->get($device->entityId);
             if (null === $current || \in_array($current->state, ['unavailable', 'unknown'], true)) {
+                $this->clearDeferral((string) $device->entityId);
                 $this->logger->debug('Device {device} has no usable state, nothing sent.', ['device' => (string) $device->entityId]);
 
                 continue;
@@ -88,6 +89,16 @@ final class CommandExecutor
             $this->clearDeferral((string) $device->entityId);
             $this->send($command, $this->audit->explanation($decision->reason, $trigger));
         }
+    }
+
+    /**
+     * Until when a command is held back, for each device that has one waiting.
+     *
+     * @return array<string, \DateTimeImmutable>
+     */
+    public function deferred(): array
+    {
+        return $this->deferrals;
     }
 
     private function verdict(PlannedCommand $command, EngineSnapshot $snapshot): GuardVerdict
@@ -115,10 +126,10 @@ final class CommandExecutor
         $this->timers->schedule('command.deferred.'.$device, $until, 'room_reevaluate', $command->roomId, ['cause' => 'command_deferred']);
 
         $marker = $until->format(\DATE_ATOM);
-        if (($this->deferrals[$device] ?? null) === $marker) {
+        if (($this->deferrals[$device] ?? null)?->format(\DATE_ATOM) === $marker) {
             return;
         }
-        $this->deferrals[$device] = $marker;
+        $this->deferrals[$device] = $until;
 
         $this->audit->log(ActorType::Automation, 'command', 'audit.command.deferred', [
             'device' => $device,

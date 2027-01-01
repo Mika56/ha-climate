@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Engine;
 
 use App\Application\Engine\Command\AntiCyclingGuard;
 use App\Application\Engine\Configuration\ConfigurationRepository;
+use App\Application\Engine\Evaluation\LiveStatusPublisher;
 use App\Application\Engine\Evaluation\RoomEvaluator;
 use App\Application\Engine\Override\OverrideCommands;
 use App\Application\Engine\State\StateStore;
@@ -69,6 +70,33 @@ final class AntiCyclingScenarioTest extends EngineTestCase
         $calls = $this->homeAssistant()->serviceCalls();
         self::assertCount(1, $calls);
         self::assertSame(['temperature' => 21.0, 'hvac_mode' => 'heat'], $calls[0]->serviceData);
+    }
+
+    public function testTheStatusSaysUntilWhenTheCommandIsHeldBack(): void
+    {
+        $this->deviceSeen('off');
+        $this->evaluate();
+
+        self::assertSame('2026-10-26T08:10:00+01:00', $this->deferredUntil());
+
+        $this->timers()->advance(600);
+
+        self::assertNull($this->deferredUntil(), 'The command was sent.');
+    }
+
+    public function testADeviceThatBecomesUnavailableHasNothingHeldBack(): void
+    {
+        $this->deviceSeen('off');
+        $this->evaluate();
+        $this->deviceSeen('unavailable');
+        $this->evaluate();
+
+        self::assertNull($this->deferredUntil());
+    }
+
+    private function deferredUntil(): ?string
+    {
+        return $this->service(LiveStatusPublisher::class)->snapshot()[0]->devices[0]->jsonSerialize()['deferredUntil'];
     }
 
     public function testASwitchOffWantedTooSoonIsDeferredEvenWhenTheSeasonRequiresIt(): void

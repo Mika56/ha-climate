@@ -39,6 +39,16 @@ describe('useReason', () => {
     expect(out).toMatch(/^Planning : Confort jusqu’à .*\d\d:\d\d\.$/)
   })
 
+  it('says when the reason switches the room off', async () => {
+    const text = await translator('fr')
+    const schedule = { code: 'reason.schedule', params: { preset: 'away', until: at(18, 0) } }
+    expect(norm(text(schedule, 'off'))).toContain('Ce préréglage coupe la pièce.')
+    expect(norm(text(schedule, 'heat'))).not.toContain('coupe')
+    expect(
+      norm(text({ code: 'reason.opening_open', params: { since: at(8, 0) } }, 'off')),
+    ).toContain('Fenêtre ouverte')
+  })
+
   it('accepts codes with or without the "reason." prefix', async () => {
     const text = await translator('en')
     expect(text({ code: 'season_off', params: {} })).toBe('Season is “Off”: no device is driven.')

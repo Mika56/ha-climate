@@ -64,11 +64,11 @@
   },
   "errors": {
     "generic": "Une erreur est survenue. Veuillez réessayer.",
-    "network": "Erreur réseau\u00a0: l’add-on est injoignable.",
-    "fixFields": "Corrigez les champs suivants\u00a0:",
+    "network": "Erreur réseau : l’add-on est injoignable.",
+    "fixFields": "Corrigez les champs suivants :",
     "codes": {
-      "no_active_mode": "Rien à booster\u00a0: aucun appareil de cette pièce ne fonctionne pour la saison en cours.",
-      "paused": "HA Climate est en pause\u00a0: reprenez-le pour booster une pièce.",
+      "no_active_mode": "Rien à booster : aucun appareil de cette pièce ne fonctionne pour la saison en cours.",
+      "paused": "HA Climate est en pause : reprenez-le pour booster une pièce.",
       "no_enabled_target": "Aucune destination de notification n’est activée.",
       "preset_in_use": "Ce preset est encore utilisé par un planning ou par une règle système.",
       "preset_exists": "Un preset avec cet identifiant existe déjà.",
@@ -76,7 +76,7 @@
     }
   },
   "guard": {
-    "title": "Abandonner vos modifications\u00a0?",
+    "title": "Abandonner vos modifications ?",
     "message": "Vous avez des modifications non enregistrées. Elles seront perdues si vous quittez cette page.",
     "leave": "Quitter",
     "stay": "Rester"
@@ -88,9 +88,9 @@
   "pause": {
     "switch": "HA Climate actif",
     "stateActive": "Les pièces sont pilotées selon leurs plannings.",
-    "statePaused": "En pause\u00a0: rien n’est envoyé à vos appareils.",
-    "explain": "En pause, HA Climate continue d’observer votre logement et de décider (l’historique indique ce qu’il aurait fait) mais n’envoie rien\u00a0: ni commande de chauffage ou de climatisation, ni notification. Utilisez vos appareils librement, puis reprenez.",
-    "banner": "HA Climate est en pause\u00a0: aucune action n’est envoyée, l’historique continue.",
+    "statePaused": "En pause : rien n’est envoyé à vos appareils.",
+    "explain": "En pause, HA Climate continue d’observer votre logement et de décider (l’historique indique ce qu’il aurait fait) mais n’envoie rien : ni commande de chauffage ou de climatisation, ni notification. Utilisez vos appareils librement, puis reprenez.",
+    "banner": "HA Climate est en pause : aucune action n’est envoyée, l’historique continue.",
     "resume": "Reprendre",
     "simulation": "Simulation",
     "boostDisabled": "Le boost est indisponible tant que HA Climate est en pause.",
@@ -152,19 +152,28 @@
     "recent": "Dernières décisions",
     "paused": "En pause",
     "active": "Actif",
-    "applied": "Réglage actif\u00a0:"
+    "applied": "Réglage actif :",
+    "boostTitle": "Boost {delta} en cours",
+    "manualTitle": "Surcharge manuelle : {target}",
+    "overrideEnds": "Fin à {time}, encore {remaining}",
+    "overrideEndsNextSlot": "Jusqu’au prochain créneau",
+    "overrideNoEffect": "Sans effet pour le moment, voir la raison ci-dessous.",
+    "presentButOff": "Quelqu’un est présent, mais la présence ne relance pas un créneau coupé. Le boost s’ajoute à une consigne : il est indisponible tant que la pièce est coupée.",
+    "confirming": "Présence détectée, prise en compte à {time} si elle dure.",
+    "startDeferred": "Mise en marche différée jusqu’à {time} pour protéger l’appareil (anti-cyclage).",
+    "stopDeferred": "Arrêt différé jusqu’à {time} pour protéger l’appareil (anti-cyclage)."
   },
   "badge": {
     "windowOpen": "Fenêtre ouverte · {duration}",
     "sensorUnavailable": "Capteur indisponible",
     "deviceUnresponsive": "Appareil muet",
-    "manual": "Surcharge manuelle · {until}",
-    "boost": "Boost {delta} · {until}",
     "vacant": "Inoccupée · {duration}",
     "houseEmpty": "Maison vide",
     "vacation": "Vacances",
     "preheat": "Préchauffage",
-    "antiCycling": "Anti-cyclage"
+    "antiCycling": "Anti-cyclage",
+    "occupied": "Présence détectée",
+    "confirming": "Présence à confirmer"
   },
   "boost": {
     "titleHeat": "Monter la consigne de",
@@ -192,21 +201,24 @@
   },
   "reason": {
     "nextSlot": "le prochain créneau",
-    "unknown": "Décision\u00a0: {code}",
-    "schedule": "Planning\u00a0: {preset} jusqu’à {until}.",
+    "unknown": "Décision : {code}",
+    "schedule": "Planning : {preset} jusqu’à {until}.",
     "preheat": "Préchauffage en cours pour atteindre {preset} à {at}.",
-    "season_off": "Saison «\u00a0Coupé\u00a0»\u00a0: aucun appareil n’est piloté.",
+    "season_off": "Saison « Coupé » : aucun appareil n’est piloté.",
     "no_device": "Aucun appareil n’est configuré pour ce mode dans cette pièce.",
     "no_schedule": "Aucun planning n’est associé à cette pièce pour la saison en cours.",
-    "no_rule": "Aucune règle ne s’applique\u00a0: l’appareil n’est pas piloté.",
-    "vacation": "Mode vacances\u00a0: retour prévu le {returnAt}.",
-    "house_empty": "Maison vide depuis {since}\u00a0: tout est coupé.",
-    "opening_open": "Fenêtre ouverte depuis {since}\u00a0: appareil coupé, relance automatique à la fermeture.",
-    "boost": "Boost {delta} demandé depuis l’interface, fin\u00a0: {until}.",
-    "manual_override": "Consigne modifiée sur l’appareil\u00a0: reprise du planning à {until}.",
-    "room_vacant": "Pièce inoccupée depuis {since}\u00a0: {preset} jusqu’au retour d’une présence.",
-    "anti_cycling_min_off": "Mise en marche différée (anti-cyclage\u00a0: durée d’arrêt minimale).",
-    "anti_cycling_min_on": "Arrêt différé (anti-cyclage\u00a0: durée de marche minimale)."
+    "no_rule": "Aucune règle ne s’applique : l’appareil n’est pas piloté.",
+    "vacation": "Mode vacances : retour prévu le {returnAt}.",
+    "house_empty": "Maison vide depuis {since} : tout est coupé.",
+    "opening_open": "Fenêtre ouverte depuis {since} : appareil coupé, relance automatique à la fermeture.",
+    "boost": "Boost {delta} demandé depuis l’interface, fin : {until}.",
+    "manual_override": "Consigne modifiée sur l’appareil : reprise du planning à {until}.",
+    "room_vacant": "Pièce inoccupée depuis {since} : {preset} jusqu’au retour d’une présence.",
+    "anti_cycling_min_off": "Mise en marche différée (anti-cyclage : durée d’arrêt minimale).",
+    "anti_cycling_min_on": "Arrêt différé (anti-cyclage : durée de marche minimale).",
+    "schedule_off": "Planning : {preset} jusqu’à {until}. Ce préréglage coupe la pièce.",
+    "manual_override_off": "Éteint à la main : la pièce reste coupée, reprise du planning à {until}.",
+    "room_vacant_off": "Pièce inoccupée depuis {since} : coupée jusqu’au retour d’une présence."
   },
   "rooms": {
     "list": "Liste des pièces",
@@ -218,7 +230,7 @@
     "moveUp": "Monter {name}",
     "moveDown": "Descendre {name}",
     "delete": "Supprimer la pièce",
-    "deleteTitle": "Supprimer {name}\u00a0?",
+    "deleteTitle": "Supprimer {name} ?",
     "deleteMessage": "La pièce, ses appareils et ses réglages seront supprimés. Cette action est irréversible.",
     "deleted": "Pièce supprimée.",
     "saved": "Pièce enregistrée.",
@@ -229,11 +241,11 @@
     "sensorsHint": "Entités découvertes dans Home Assistant, filtrées sur la zone de la pièce.",
     "temperature": "Température",
     "openings": "Fenêtres et portes",
-    "openingsHelp": "Capteurs proposés\u00a0: binary_sensor de type Fenêtre, Porte, Ouverture ou Porte de garage, et input_boolean. Un capteur sans type (un groupe, par exemple) n’apparaît pas\u00a0: choisissez son type avec «\u00a0Afficher en tant que\u00a0» dans Home Assistant.",
+    "openingsHelp": "Capteurs proposés : binary_sensor de type Fenêtre, Porte, Ouverture ou Porte de garage, et input_boolean. Un capteur sans type (un groupe, par exemple) n’apparaît pas : choisissez son type avec « Afficher en tant que » dans Home Assistant.",
     "addOpening": "Ajouter un ouvrant",
     "removeEntity": "Retirer {entity}",
     "devices": "Appareils",
-    "devicesHint": "Anti-cyclage\u00a0: une commande qui ne respecte pas les durées minimales est différée et notée dans l’historique.",
+    "devicesHint": "Anti-cyclage : une commande qui ne respecte pas les durées minimales est différée et notée dans l’historique.",
     "addDevice": "Ajouter un appareil",
     "noDevices": "Aucun appareil pour le moment.",
     "deviceEntity": "Entité climate",
@@ -246,7 +258,7 @@
     "minOffOf": "Arrêt minimal de {entity}",
     "hysteresisOf": "Hystérésis de {entity}",
     "presetTemps": "Températures par preset",
-    "presetTempsHint": "Les plannings choisissent un preset\u00a0; chaque pièce décide de la température correspondante, en hiver comme en été. Cochez «\u00a0Éteint\u00a0» pour éteindre la pièce pendant ce preset.",
+    "presetTempsHint": "Les plannings choisissent un preset ; chaque pièce décide de la température correspondante, en hiver comme en été. Cochez « Éteint » pour éteindre la pièce pendant ce preset.",
     "presetTempsNoDevice": "Ajoutez un appareil pour régler la température de chaque preset.",
     "presetOff": "Éteint",
     "preset": "Preset",
@@ -261,7 +273,7 @@
     "delays": "Délais et réactions",
     "vacancyDelay": "Pièce inoccupée → Éco après",
     "minimumPresence": "Pièce inoccupée → réagir après une présence de",
-    "minimumPresenceHint": "0\u00a0: réaction immédiate. Sinon, un passage plus court ne relance pas le chauffage ou la climatisation d’une pièce en retrait.",
+    "minimumPresenceHint": "0 : réaction immédiate. Sinon, un passage plus court ne relance pas le chauffage ou la climatisation d’une pièce en retrait.",
     "boostOnDeparture": "Départ de la pièce pendant un boost",
     "boostChoices": {
       "keep": "Maintenir le boost",
@@ -277,7 +289,7 @@
     "preheatMax": "Avance maximale",
     "rateHeat": "Vitesse apprise (chauffage)",
     "rateCool": "Vitesse apprise (climatisation)",
-    "rate": "{rate}\u00a0°C/h · {samples} mesures",
+    "rate": "{rate} °C/h · {samples} mesures",
     "rateNone": "Pas encore de mesure"
   },
   "schedules": {
@@ -289,7 +301,7 @@
     "duplicate": "Dupliquer",
     "duplicateName": "Nom de la copie",
     "copyName": "{name} (copie)",
-    "usedBy": "Utilisé par\u00a0:",
+    "usedBy": "Utilisé par :",
     "usedByHint": "Chaque pièce applique ses propres températures pour chaque preset.",
     "unused": "Ce planning n’est utilisé par aucune pièce.",
     "empty": "Aucun planning pour l’instant. Créez-en un, puis choisissez-le dans les réglages de chaque pièce.",
@@ -314,10 +326,10 @@
     "offset": "Décalage",
     "fallback": "Heure si l’entité est indisponible",
     "split": "Diviser",
-    "slotHint": "La fin d’un créneau est toujours le début du suivant. Un créneau ancré suit l’entité\u00a0: si l’heure du coucher passe à 23:15, le passage en Nuit se décale tout seul, et le préchauffage du lendemain aussi.",
+    "slotHint": "La fin d’un créneau est toujours le début du suivant. Un créneau ancré suit l’entité : si l’heure du coucher passe à 23:15, le passage en Nuit se décale tout seul, et le préchauffage du lendemain aussi.",
     "duplicateStarts": "Deux créneaux d’un même jour commencent à la même heure.",
     "delete": "Supprimer le planning",
-    "deleteTitle": "Supprimer «\u00a0{name}\u00a0»\u00a0?",
+    "deleteTitle": "Supprimer « {name} » ?",
     "deleteUsed": "Utilisé par {rooms}. Ces pièces seront coupées pour la saison de ce planning.",
     "deleteUnused": "Ce planning n’est utilisé par aucune pièce.",
     "saved": "Planning enregistré.",
@@ -325,7 +337,7 @@
   },
   "settings": {
     "season": "Saison",
-    "seasonHint": "Hiver\u00a0: seuls les appareils de chauffage sont pilotés. Été\u00a0: seulement la climatisation. Un appareil réversible suit la saison.",
+    "seasonHint": "Hiver : seuls les appareils de chauffage sont pilotés. Été : seulement la climatisation. Un appareil réversible suit la saison.",
     "presence": "Présence globale",
     "presenceHint": "Personnes découvertes dans Home Assistant. La maison est vide quand toutes les personnes suivies sont absentes.",
     "notTracked": "non suivi",
@@ -351,7 +363,7 @@
     "presetColor": "Couleur",
     "presetSaved": "Preset enregistré.",
     "presetDeleted": "Preset supprimé.",
-    "presetDeleteTitle": "Supprimer le preset «\u00a0{name}\u00a0»\u00a0?",
+    "presetDeleteTitle": "Supprimer le preset « {name} » ?",
     "presetDeleteMessage": "Un preset utilisé par un planning ne peut pas être supprimé.",
     "display": "Affichage",
     "weather": "Entité météo",
@@ -370,12 +382,12 @@
     "import": "Importer…",
     "importFile": "Fichier de sauvegarde à importer",
     "importReplaces": "L’import remplace toute la configuration actuelle.",
-    "importTitle": "Remplacer toute la configuration\u00a0?",
-    "importWarning": "L’import de «\u00a0{name}\u00a0» remplace toutes les pièces, tous les plannings, presets et réglages. Cette action est irréversible.",
+    "importTitle": "Remplacer toute la configuration ?",
+    "importWarning": "L’import de « {name} » remplace toutes les pièces, tous les plannings, presets et réglages. Cette action est irréversible.",
     "importConfirm": "Importer et remplacer",
     "importInvalid": "Ce fichier n’est pas un document JSON valide.",
     "importRejected": "Ce fichier n’est pas une sauvegarde HA Climate valide.",
-    "imported": "Configuration restaurée\u00a0: {rooms} pièces, {schedules} plannings, {presets} presets.",
+    "imported": "Configuration restaurée : {rooms} pièces, {schedules} plannings, {presets} presets.",
     "saved": "Réglages enregistrés."
   },
   "notifications": {
@@ -392,33 +404,33 @@
     "typesHint": "Chaque type s’active séparément. Une même alerte n’est envoyée qu’une fois, même après un redémarrage.",
     "delay": "Délai avant alerte",
     "persistent": "Créer aussi une notification persistante dans Home Assistant (retirée quand le capteur revient)",
-    "enable": "Activer\u00a0: {name}",
+    "enable": "Activer : {name}",
     "saved": "Notifications enregistrées.",
     "type": {
       "window_open": {
         "title": "Fenêtre restée ouverte",
         "desc": "Envoyée quand un ouvrant reste ouvert au-delà du second délai de la pièce.",
-        "example": "Salle de bain\u00a0: la fenêtre est ouverte depuis 30 min."
+        "example": "Salle de bain : la fenêtre est ouverte depuis 30 min."
       },
       "setpoint_not_applicable": {
         "title": "Consigne non applicable",
         "desc": "La consigne demandée ne peut pas être appliquée (fenêtre ouverte, aucun appareil pour la saison…).",
-        "example": "Salle de bain\u00a0: la consigne de 22,0\u00a0°C ne peut pas être appliquée, la fenêtre est ouverte."
+        "example": "Salle de bain : la consigne de 22,0 °C ne peut pas être appliquée, la fenêtre est ouverte."
       },
       "device_unresponsive": {
         "title": "Appareil qui ne répond plus",
         "desc": "Une commande a été envoyée mais l’état de l’appareil n’a pas changé.",
-        "example": "Salon\u00a0: climate.salon_radiateur n’a pas appliqué 21,0\u00a0°C après 5 min."
+        "example": "Salon : climate.salon_radiateur n’a pas appliqué 21,0 °C après 5 min."
       },
       "sensor_unavailable": {
         "title": "Capteur indisponible",
         "desc": "Un capteur utilisé par une pièce passe en indisponible ou inconnu.",
-        "example": "Chambre parentale\u00a0: sensor.chambre_parentale_temperature est indisponible depuis 14:02."
+        "example": "Chambre parentale : sensor.chambre_parentale_temperature est indisponible depuis 14:02."
       },
       "boost_departure": {
         "title": "Départ pendant un boost",
-        "desc": "Une pièce réglée sur «\u00a0Demander par notification\u00a0» s’est vidée pendant un boost.",
-        "example": "Salon\u00a0: la pièce est inoccupée depuis 14:02 et son boost est en cours jusqu’à 16:00."
+        "desc": "Une pièce réglée sur « Demander par notification » s’est vidée pendant un boost.",
+        "example": "Salon : la pièce est inoccupée depuis 14:02 et son boost est en cours jusqu’à 16:00."
       }
     }
   },
@@ -493,9 +505,9 @@
   },
   "signals": {
     "title": "Signaux de présence",
-    "hint": "Ce qui indique à HA Climate que la pièce est utilisée\u00a0: un détecteur de mouvement, une lumière, une télé, un ordinateur, un téléphone localisé par Bermuda…",
+    "hint": "Ce qui indique à HA Climate que la pièce est utilisée : un détecteur de mouvement, une lumière, une télé, un ordinateur, un téléphone localisé par Bermuda…",
     "help": "La pièce est occupée tant qu’un signal est actif. Sinon, elle est inoccupée depuis la dernière activité, et le délai d’inoccupation s’applique alors. Une lumière restée allumée garde la pièce occupée. Un signal indisponible est ignoré. Sans aucun signal, la pièce n’est jamais mise en retrait pour inoccupation.",
-    "none": "Aucun signal\u00a0: la pièce n’est jamais mise en retrait pour inoccupation.",
+    "none": "Aucun signal : la pièce n’est jamais mise en retrait pour inoccupation.",
     "add": "Ajouter un signal",
     "kind": {
       "active": "Actif",
@@ -508,8 +520,8 @@
     "valuePlaceholder": "Valeur, par exemple un nom de zone",
     "hints": {
       "active": "Occupée tant que l’entité est allumée (ou en lecture).",
-      "above": "Occupée tant que la valeur dépasse {threshold}\u00a0{unit}.",
-      "equals": "Occupée tant que l’état est «\u00a0{value}\u00a0»."
+      "above": "Occupée tant que la valeur dépasse {threshold} {unit}.",
+      "equals": "Occupée tant que l’état est « {value} »."
     }
   }
 }

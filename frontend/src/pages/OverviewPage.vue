@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, unwrap } from '@/api/client'
 import type { Alert, Overview, Season } from '@/api/types'
@@ -38,6 +38,21 @@ async function load(): Promise<void> {
   }
 }
 onMounted(load)
+
+/** What each room is doing and why: when it changes, a decision was recorded. */
+const decisions = computed(() =>
+  JSON.stringify(live.rooms.map((r) => [r.roomId, r.decision, r.override])),
+)
+watch(decisions, async (_, before) => {
+  // The first statuses come with the page's own load.
+  if (before === '[]' || !overview.value) return
+  try {
+    const { recentDecisions } = await unwrap(api.GET('/api/overview'))
+    if (overview.value) overview.value.recentDecisions = recentDecisions
+  } catch {
+    // The list is only a log: the next change will refresh it.
+  }
+})
 
 async function setSeason(season: Season): Promise<void> {
   const current = overview.value

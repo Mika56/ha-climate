@@ -64,8 +64,8 @@ final class RoomStatusTest extends TestCase
             'currentTemperature' => 19.5,
             'decision' => ['mode' => 'heat', 'target' => 21.0, 'reason' => ['code' => 'reason.schedule', 'params' => ['preset' => 'comfort']]],
             'override' => ['type' => 'boost', 'delta' => 2.0, 'target' => null, 'endsAt' => '2026-10-26T10:00:00+01:00', 'untilNextSlot' => true],
-            'devices' => [['entityId' => 'climate.living', 'role' => 'reversible', 'state' => 'heat', 'targetTemperature' => 21.0, 'currentTemperature' => 19.5, 'running' => null]],
-            'facts' => ['openingOpenSince' => null, 'roomVacantSince' => null, 'houseEmptySince' => null, 'heatingRatePerHour' => null],
+            'devices' => [['entityId' => 'climate.living', 'role' => 'reversible', 'state' => 'heat', 'targetTemperature' => 21.0, 'currentTemperature' => 19.5, 'running' => null, 'deferredUntil' => null]],
+            'facts' => ['openingOpenSince' => null, 'roomVacantSince' => null, 'presence' => null, 'occupiedAt' => null, 'houseEmptySince' => null, 'heatingRatePerHour' => null],
             'alerts' => [],
             'updatedAt' => '2026-10-26T08:00:00+01:00',
             'paused' => false,
@@ -84,7 +84,7 @@ final class RoomStatusTest extends TestCase
         $status = (new RoomStatusFactory())->create(Fixtures::room(), Decision::off(new Reason('reason.no_rule')), RoomFacts::none(), $snapshot);
 
         self::assertEquals([new DeviceStatus('climate.living', 'reversible', null, null, null)], $status->devices);
-        self::assertSame(['entityId' => 'climate.living', 'role' => 'reversible', 'state' => null, 'targetTemperature' => null, 'currentTemperature' => null, 'running' => null], $status->devices[0]->jsonSerialize());
+        self::assertSame(['entityId' => 'climate.living', 'role' => 'reversible', 'state' => null, 'targetTemperature' => null, 'currentTemperature' => null, 'running' => null, 'deferredUntil' => null], $status->devices[0]->jsonSerialize());
         self::assertNull($status->jsonSerialize()['override']);
         self::assertStringContainsString('"reason":{"code":"reason.no_rule","params":{}}', json_encode($status, \JSON_THROW_ON_ERROR), 'No parameter is an empty object, not an empty list.');
     }
@@ -133,10 +133,35 @@ final class RoomStatusTest extends TestCase
 
         $json = $status->jsonSerialize();
 
-        self::assertSame(['openingOpenSince' => '2026-10-26T07:55:00+01:00', 'roomVacantSince' => '2026-10-26T07:00:00+01:00', 'houseEmptySince' => '2026-10-25T21:00:00+01:00', 'heatingRatePerHour' => 1.23], $json['facts']);
+        self::assertSame(['openingOpenSince' => '2026-10-26T07:55:00+01:00', 'roomVacantSince' => '2026-10-26T07:00:00+01:00', 'presence' => 'vacant', 'occupiedAt' => null, 'houseEmptySince' => '2026-10-25T21:00:00+01:00', 'heatingRatePerHour' => 1.23], $json['facts']);
         self::assertSame([$alert->jsonSerialize()], $json['alerts']);
         self::assertFalse($status->sameContentAs(self::roomStatus('2026-10-26 08:00', 21.0)), 'Facts and alerts are part of the content.');
         self::assertTrue((new RoomStatus(new RoomId('living'), 'Living room', null, Decision::heat(Fixtures::temperature(21.0), new Reason('reason.schedule')), null, [], Fixtures::at('2026-10-26 09:00'), $facts, [clone $alert]))->sameContentAs($status));
+    }
+
+    /**
+     * @param array{string|null, string|null} $expected presence and instant it will count at
+     */
+    #[DataProvider('presences')]
+    public function testTheStatusSaysWhatThePresenceSignalsSay(RoomFacts $facts, array $expected): void
+    {
+        $status = new RoomStatus(new RoomId('living'), 'Living room', null, Decision::off(new Reason('reason.schedule')), null, [], Fixtures::at('2026-10-26 08:00'), $facts);
+        $json = $status->jsonSerialize()['facts'];
+
+        self::assertIsArray($json);
+        self::assertSame($expected, [$json['presence'], $json['occupiedAt']]);
+    }
+
+    /**
+     * @return iterable<string, array{RoomFacts, array{string|null, string|null}}>
+     */
+    public static function presences(): iterable
+    {
+        $since = Fixtures::at('2026-10-26 07:00');
+        yield 'nothing known' => [RoomFacts::none()->withRoomVacantSince(null), [null, null]];
+        yield 'occupied' => [RoomFacts::none()->withRoomVacantSince(null, null, true)->withHeatingRatePerHour(1.0), ['occupied', null]];
+        yield 'vacant' => [RoomFacts::none()->withRoomVacantSince($since), ['vacant', null]];
+        yield 'visit not long enough yet' => [RoomFacts::none()->withRoomVacantSince($since, Fixtures::at('2026-10-26 08:02')), ['confirming', '2026-10-26T08:02:00+01:00']];
     }
 
     public function testStatusesWithEqualDevicesAreEqual(): void

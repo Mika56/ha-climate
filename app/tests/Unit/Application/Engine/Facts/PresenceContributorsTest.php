@@ -107,6 +107,7 @@ final class PresenceContributorsTest extends TestCase
         );
 
         self::assertEquals(null === $expected ? null : Fixtures::at($expected), $facts->roomVacantSince);
+        self::assertSame('on' === $state, $facts->occupied, 'Only an active signal tells somebody is there.');
     }
 
     /**

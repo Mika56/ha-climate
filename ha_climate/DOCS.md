@@ -159,6 +159,10 @@ and **import** of your configuration, useful to move to another installation.
   Home Assistant by itself and is restarted automatically if it stops.
 - **A room is "not controlled" with an alert**: its temperature sensor or a device is `unavailable`; the room
   resumes by itself when the entity is back.
+- **Somebody is in the room but it stays off**: the room card on the overview says why. Presence never starts a room by
+  itself, it only avoids the setback of a vacant room: during a schedule slot whose preset is **Off** in that room, the
+  room stays off whoever is there, and a boost, which is added to a target, is not available. Change the slot, or the
+  preset's temperature in the room editor.
 - **Nothing happens, and the overview shows a banner**: HA Climate is paused (see [Pause](#pause)); press **Resume**.
 - **Need more detail**: set `log_level` to `debug` and restart; logs are JSON lines on the add-on Log tab.
 - A Docker health check probes `/api/health`; turn on **Watchdog** on the add-on page to have it restarted automatically when it stops answering.

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Overview, boost**: a running boost (or manual change) now has its own highlighted strip on the room card, with its
+  end, the time left and a button to cancel it. It says so when the boost has no effect for now (open window, slot
+  that is off...).
+- **Overview, explanations**: the room card shows whether somebody is detected, and explains why a room stays off: a
+  schedule slot whose preset is off (presence does not restart it), a device switched off by hand, a presence not yet
+  long enough for the *minimum presence*, a command held back by the anti-cycling protection and until when.
+- **Overview, latest decisions**: the list follows the changes without reloading the page.
 - **Language per notification destination**: each enabled destination of the *Notifications* page can have its own
   language, buttons included. By default it follows the *Language of notifications and history* setting, as before.
 
