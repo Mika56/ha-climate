@@ -32,7 +32,6 @@ export {
   mdiPencil,
   mdiPlus,
   mdiPower,
-  mdiPower,
   mdiPowerPlug,
   mdiRadiator,
   mdiSnowflake,
