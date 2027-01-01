@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - **Overview, boost**: a running boost (or manual change) now has its own highlighted strip on the room card, with its
   end, the time left and a button to cancel it. It says so when the boost has no effect for now (open window, slot
