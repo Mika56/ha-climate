@@ -9,6 +9,8 @@
   schedule slot whose preset is off (presence does not restart it), a device switched off by hand, a presence not yet
   long enough for the *minimum presence*, a command held back by the anti-cycling protection and until when.
 - **Overview, latest decisions**: the list follows the changes without reloading the page.
+- **Language per notification destination**: each enabled destination of the *Notifications* page can have its own
+  language, buttons included. By default it follows the *Language of notifications and history* setting, as before.
 
 ## 0.6.0
 

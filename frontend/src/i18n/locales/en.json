@@ -392,7 +392,9 @@
   },
   "notifications": {
     "targets": "Targets",
-    "targetsHint": "notify services discovered in Home Assistant.",
+    "targetsHint": "notify services discovered in Home Assistant. The default language is set in Settings.",
+    "locale": "Language of the notifications sent to {name}",
+    "localeDefault": "Default language",
     "noTargets": "No notify service found.",
     "unavailable": "unavailable",
     "test": "Send a test notification",

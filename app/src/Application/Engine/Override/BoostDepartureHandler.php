@@ -87,11 +87,11 @@ final readonly class BoostDepartureHandler
             NotificationType::BoostDeparture,
             ['room' => $room->name, 'since' => $since->setTimezone($timeZone)->format('H:i'), 'until' => $endsAt->setTimezone($timeZone)->format('H:i')],
             $room->id,
-            [
+            fn (string $locale): array => [
                 'tag' => 'ha_climate_boost_'.$room->id,
                 'actions' => array_map(fn (BoostDepartureAnswer $answer): array => [
                     'action' => $answer->actionFor($boost->getId()),
-                    'title' => $this->texts->action(NotificationType::BoostDeparture, $answer->value),
+                    'title' => $this->texts->action(NotificationType::BoostDeparture, $answer->value, $locale),
                 ], BoostDepartureAnswer::cases()),
             ],
         );

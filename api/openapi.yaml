@@ -1166,6 +1166,9 @@ components:
             properties:
               service: { type: string, pattern: '^notify\.[a-z0-9_]+$' }
               enabled: { type: boolean }
+              locale:
+                description: Language of the notifications sent to this destination; null (or absent) = Settings.notificationLocale.
+                oneOf: [{ type: 'null' }, { $ref: '#/components/schemas/Locale' }]
               name: { type: ['string', 'null'], readOnly: true }
               available: { type: boolean, readOnly: true, description: Still offered by Home Assistant. }
         types:

@@ -403,6 +403,7 @@ final class AlertScenarioTest extends NotificationTestCase
         $this->em()->flush();
         self::assertSame('en', $texts->locale());
         self::assertSame('Window open', $texts->title(NotificationType::WindowOpen));
+        self::assertSame('fr', $texts->locale('fr'), 'The language of the destination comes first.');
 
         $this->settings()->configureLocales(null, 'de');
         $this->em()->flush();

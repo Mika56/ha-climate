@@ -142,6 +142,10 @@ from Home Assistant when the panel is embedded. Without it (for example opened d
 `prefers-color-scheme` are used. You can force a language and a theme in **Settings**; that choice is stored on
 the server.
 
+Notifications have no profile to follow: they use the *Language of notifications and history* of **Settings**, which
+by default is the language of the Home Assistant server (*Settings > System > General*), not the one of your profile.
+Each enabled destination of the *Notifications* page can have its own language instead.
+
 ## Backups
 
 The add-on stores everything (rooms, schedules, history, secrets) in `/data`, which is included in Home Assistant

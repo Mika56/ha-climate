@@ -2,7 +2,7 @@
 import { onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, unwrap } from '@/api/client'
-import type { NotificationSettings } from '@/api/types'
+import type { Locale, NotificationSettings } from '@/api/types'
 import ErrorSummary from '@/components/ErrorSummary.vue'
 import HaIcon from '@/components/HaIcon.vue'
 import ToggleSwitch from '@/components/ToggleSwitch.vue'
@@ -11,11 +11,13 @@ import { useDirtyGuard } from '@/composables/useDirtyGuard'
 import { useEditableForm } from '@/composables/useEditableForm'
 import { useErrorReporter } from '@/composables/useErrorReporter'
 import { mdiBell } from '@/lib/icons'
+import { SUPPORTED_LOCALES } from '@/lib/locale'
 import { useToastStore } from '@/stores/toasts'
 
 interface TargetForm {
   service: string
   enabled: boolean
+  locale: Locale | null
   name: string | null
   available: boolean
 }
@@ -50,6 +52,7 @@ function toForm(settings: NotificationSettings): NotificationsForm {
     targets: settings.targets.map((target) => ({
       service: target.service,
       enabled: target.enabled,
+      locale: target.locale ?? null,
       name: target.name ?? null,
       available: target.available ?? true,
     })),
@@ -64,7 +67,7 @@ function toForm(settings: NotificationSettings): NotificationsForm {
 
 function toSettings(value: NotificationsForm): NotificationSettings {
   return {
-    targets: value.targets.map(({ service, enabled }) => ({ service, enabled })),
+    targets: value.targets.map(({ service, enabled, locale }) => ({ service, enabled, locale })),
     types: value.types.map((type) => ({
       type: type.type,
       enabled: type.enabled,
@@ -111,21 +114,30 @@ async function sendTest(): Promise<void> {
     <section class="card targets">
       <h2 class="h-section">{{ t('notifications.targets') }}</h2>
       <p class="hint">{{ t('notifications.targetsHint') }}</p>
-      <label
-        v-for="target in form.targets"
-        :key="target.service"
-        class="check row"
-        data-test="target"
-      >
-        <input v-model="target.enabled" type="checkbox" :data-test="`target-${target.service}`" />
-        <span class="target-text">
-          <span class="service">{{ target.service }}</span>
-          <span v-if="target.available && target.name" class="muted small">{{ target.name }}</span>
-        </span>
-        <span v-if="!target.available" class="chip tone-warn">{{
-          t('notifications.unavailable')
-        }}</span>
-      </label>
+      <div v-for="target in form.targets" :key="target.service" class="target" data-test="target">
+        <label class="check target-check">
+          <input v-model="target.enabled" type="checkbox" :data-test="`target-${target.service}`" />
+          <span class="target-text">
+            <span class="service">{{ target.service }}</span>
+            <span v-if="target.available && target.name" class="muted small">{{
+              target.name
+            }}</span>
+          </span>
+          <span v-if="!target.available" class="chip tone-warn">{{
+            t('notifications.unavailable')
+          }}</span>
+        </label>
+        <select
+          v-if="target.enabled"
+          v-model="target.locale"
+          class="input"
+          :aria-label="t('notifications.locale', { name: target.service })"
+          :data-test="`locale-${target.service}`"
+        >
+          <option :value="null">{{ t('notifications.localeDefault') }}</option>
+          <option v-for="l in SUPPORTED_LOCALES" :key="l" :value="l">{{ t(`locale.${l}`) }}</option>
+        </select>
+      </div>
       <p v-if="form.targets.length === 0" class="muted">{{ t('notifications.noTargets') }}</p>
       <div class="test">
         <button type="button" class="btn" :disabled="dirty" data-test="send-test" @click="sendTest">
@@ -207,10 +219,18 @@ async function sendTest(): Promise<void> {
   min-width: 0;
   padding: 16px 20px 8px;
 }
-.row {
+.target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
   border-top: 1px solid var(--divider);
   min-height: 48px;
   padding: 6px 0;
+}
+.target-check {
+  flex: 1 1 200px;
+  min-width: 0;
 }
 .target-text {
   flex: 1;

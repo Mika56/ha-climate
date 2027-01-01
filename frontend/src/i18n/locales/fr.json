@@ -392,7 +392,9 @@
   },
   "notifications": {
     "targets": "Destinations",
-    "targetsHint": "Services notify découverts dans Home Assistant.",
+    "targetsHint": "Services notify découverts dans Home Assistant. La langue par défaut se choisit dans les Réglages.",
+    "locale": "Langue des notifications envoyées à {name}",
+    "localeDefault": "Langue par défaut",
     "noTargets": "Aucun service notify trouvé.",
     "unavailable": "indisponible",
     "test": "Envoyer une notification de test",
