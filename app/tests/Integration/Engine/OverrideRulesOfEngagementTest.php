@@ -11,7 +11,7 @@ use App\Application\Engine\Override\OverrideManager;
 use App\Application\Engine\Override\OverrideRejectedException;
 use App\Domain\Climate\HvacMode;
 use App\Domain\Climate\Season;
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Device\DeviceRole;
 use App\Domain\HomeAssistant\EntityId;
 use App\Domain\Room\RoomId;
@@ -38,7 +38,7 @@ final class OverrideRulesOfEngagementTest extends EngineTestCase
         $this->startEngine();
 
         foreach (['ghost', '00000000-0000-7000-8000-000000000000'] as $id) {
-            $this->assertRejected(OverrideRejectedException::ROOM_NOT_FOUND, fn () => $this->manager()->startBoost(new RoomId($id), new TemperatureDelta(1.0), 30, false, 'alice'));
+            $this->assertRejected(OverrideRejectedException::ROOM_NOT_FOUND, fn () => $this->manager()->startBoost(new RoomId($id), new Temperature(22.0), 30, false, 'alice'));
             $this->assertRejected(OverrideRejectedException::ROOM_NOT_FOUND, fn () => $this->manager()->cancel(new RoomId($id), 'alice'));
         }
     }
@@ -50,7 +50,7 @@ final class OverrideRulesOfEngagementTest extends EngineTestCase
         $this->seedDevice();
         $this->startEngine();
 
-        $this->assertRejected(OverrideRejectedException::NO_ACTIVE_MODE, fn () => $this->manager()->startBoost($room, new TemperatureDelta(1.0), 30, false, 'alice'));
+        $this->assertRejected(OverrideRejectedException::NO_ACTIVE_MODE, fn () => $this->manager()->startBoost($room, new Temperature(22.0), 30, false, 'alice'));
     }
 
     public function testNothingCanBeBoostedNorCancelledWhilePaused(): void
@@ -61,7 +61,7 @@ final class OverrideRulesOfEngagementTest extends EngineTestCase
         $this->setPaused(true);
         $this->startEngine();
 
-        $this->assertRejected(OverrideRejectedException::PAUSED, fn () => $this->manager()->startBoost($room, new TemperatureDelta(1.0), 30, false, 'alice'));
+        $this->assertRejected(OverrideRejectedException::PAUSED, fn () => $this->manager()->startBoost($room, new Temperature(22.0), 30, false, 'alice'));
         $this->assertRejected(OverrideRejectedException::PAUSED, fn () => $this->manager()->cancel($room, 'alice'));
         self::assertSame([], $this->service(RoomOverrideRepository::class)->findAll());
     }
@@ -73,7 +73,7 @@ final class OverrideRulesOfEngagementTest extends EngineTestCase
         $this->seedDevice();
         $this->startEngine();
 
-        $this->assertRejected(OverrideRejectedException::NO_END, fn () => $this->manager()->startBoost($room, new TemperatureDelta(1.0), null, false, 'alice'));
+        $this->assertRejected(OverrideRejectedException::NO_END, fn () => $this->manager()->startBoost($room, new Temperature(22.0), null, false, 'alice'));
     }
 
     public function testUntilTheNextSlotNeedsAScheduleUnlessADurationIsGiven(): void
@@ -83,9 +83,9 @@ final class OverrideRulesOfEngagementTest extends EngineTestCase
         $this->seedDevice();
         $this->startEngine();
 
-        $this->assertRejected(OverrideRejectedException::NO_SCHEDULE, fn () => $this->manager()->startBoost($room, new TemperatureDelta(1.0), null, true, 'alice'));
+        $this->assertRejected(OverrideRejectedException::NO_SCHEDULE, fn () => $this->manager()->startBoost($room, new Temperature(22.0), null, true, 'alice'));
 
-        $this->manager()->startBoost($room, new TemperatureDelta(1.0), 45, true, 'alice');
+        $this->manager()->startBoost($room, new Temperature(22.0), 45, true, 'alice');
         $overrides = $this->service(RoomOverrideRepository::class)->findAll();
         self::assertCount(1, $overrides);
         self::assertSame(HvacMode::Cool, $overrides[0]->getMode());
@@ -101,7 +101,7 @@ final class OverrideRulesOfEngagementTest extends EngineTestCase
 
         $this->assertRejected(OverrideRejectedException::NO_ACTIVE_OVERRIDE, fn () => $this->manager()->cancel($room, 'alice'));
 
-        $this->manager()->startBoost($room, new TemperatureDelta(1.0), 30, false, 'alice');
+        $this->manager()->startBoost($room, new Temperature(22.0), 30, false, 'alice');
         $this->clock()->sleep(31 * 60);
         $this->assertRejected(OverrideRejectedException::NO_ACTIVE_OVERRIDE, fn () => $this->manager()->cancel($room, 'alice'), 'An ended boost is not in force any more.');
         self::assertSame([], $this->service(RoomOverrideRepository::class)->findAll(), 'But cancelling still sweeps it away.');
@@ -123,7 +123,7 @@ final class OverrideRulesOfEngagementTest extends EngineTestCase
         $this->expectException(\RuntimeException::class);
         $this->expectExceptionMessage('could not be evaluated');
 
-        $this->service(OverrideCommands::class)->boost(new RoomId($broken->getId()->toRfc4122()), new TemperatureDelta(1.0), 30, false, 'alice');
+        $this->service(OverrideCommands::class)->boost(new RoomId($broken->getId()->toRfc4122()), new Temperature(22.0), 30, false, 'alice');
     }
 
     /**

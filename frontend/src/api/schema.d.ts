@@ -200,8 +200,27 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Starts a boost (delta raises the target in heat, lowers it in cool). The actor is the ingress user. 409 with code `paused` while HA Climate is paused. */
+        /** Drives the room to a target for a while, even when its schedule keeps it off. The actor is the ingress user. 409 with code `paused` while HA Climate is paused. */
         post: operations["startBoost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rooms/{roomId}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roomId: components["parameters"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keeps the room off for a while, whatever its schedule (a fire is burning...). Replaces a running boost or manual override; cancelled like them. The actor is the ingress user. 409 with code `paused` while HA Climate is paused. */
+        post: operations["stopRoom"];
         delete?: never;
         options?: never;
         head?: never;
@@ -220,7 +239,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Cancels the active boost or manual override of the room. 409 with code `paused` while HA Climate is paused. */
+        /** Cancels the active boost, stop or manual override of the room. 409 with code `paused` while HA Climate is paused. */
         delete: operations["cancelOverride"];
         options?: never;
         head?: never;
@@ -572,12 +591,12 @@ export interface components {
             /**
              * @description reason.schedule {preset, until}, reason.preheat {preset, at}, reason.no_device,
              *     reason.no_schedule, reason.no_rule, reason.vacation {returnAt}, reason.house_empty {since},
-             *     reason.opening_open {since}, reason.boost {delta, until}, reason.manual_override {until},
-             *     reason.room_vacant {preset, since}, reason.anti_cycling_min_off, reason.anti_cycling_min_on.
+             *     reason.opening_open {since}, reason.boost {until}, reason.manual_override {until},
+             *     reason.stopped {until}, reason.stop_signal {entity}, reason.room_vacant {preset, since}, reason.anti_cycling_min_off, reason.anti_cycling_min_on.
              *     `reason.season_off` is no longer produced (there is no "off" season any more) but may still appear in
              *     the audit history written by earlier versions.
              *     Param conventions: instants (until, at, since, returnAt) are RFC 3339 in the HA time zone;
-             *     preset is a preset key; delta is the positive magnitude (its sign follows decision.mode).
+             *     preset is a preset key; entity is the name of an entity.
              */
             code: string;
             params: {
@@ -590,16 +609,20 @@ export interface components {
             /** @description true while HA Climate is paused: the decision is what would be applied, nothing is sent. */
             paused: boolean;
             currentTemperature: number | null;
+            /** @description The warmest preset temperature of the room when heating, the coolest when cooling; null when all are off. */
+            comfortTarget: number | null;
             decision: {
                 mode: components["schemas"]["HvacMode"];
                 target: number | null;
                 reason: components["schemas"]["Reason"];
             };
             override: null | {
-                /** @enum {string} */
-                type: "boost" | "manual";
-                delta: number | null;
-                /** @description Manual target; null with type manual means off. */
+                /**
+                 * @description stop = the room is kept off until endsAt.
+                 * @enum {string}
+                 */
+                type: "boost" | "manual" | "stop";
+                /** @description Target of the boost or manual setting; null with type manual means off, always null with type stop. */
                 target: number | null;
                 /** Format: date-time */
                 endsAt: string | null;
@@ -711,6 +734,11 @@ export interface components {
              * @default []
              */
             presenceSignals: components["schemas"]["PresenceSignal"][];
+            /**
+             * @description Signals that keep the room off while one of them is active (a fire is burning...), with the same kinds as the presence signals. An unavailable or unknown entity is ignored.
+             * @default []
+             */
+            stopSignals: components["schemas"]["PresenceSignal"][];
             /** @default [] */
             openings: components["schemas"]["EntityId"][];
             /** @default 1200 */
@@ -748,9 +776,16 @@ export interface components {
         };
         /** @description At least one of durationMinutes and untilNextSlot; when both, the earlier end wins. */
         BoostInput: {
-            delta: number;
+            /** @description Temperature of the room while the boost runs. */
+            target: number;
             durationMinutes?: number;
             untilNextSlot?: boolean;
+        };
+        /** @description Exactly one of durationMinutes and untilMinuteOfDay. */
+        StopInput: {
+            durationMinutes?: number;
+            /** @description The room is off until the next time it is that minute of the day, in the HA time zone. */
+            untilMinuteOfDay?: number;
         };
         Preset: {
             key: components["schemas"]["PresetKey"];
@@ -1317,6 +1352,36 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BoostInput"];
+            };
+        };
+        responses: {
+            /** @description New room status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoomStatus"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationFailed"];
+            503: components["responses"]["EngineUnavailable"];
+        };
+    };
+    stopRoom: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                roomId: components["parameters"]["RoomId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopInput"];
             };
         };
         responses: {

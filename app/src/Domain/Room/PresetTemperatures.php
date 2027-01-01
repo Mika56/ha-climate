@@ -66,6 +66,24 @@ final readonly class PresetTemperatures
         return $this->temperatures[$index];
     }
 
+    /**
+     * The warmest temperature of the presets when heating, the coolest when cooling; null when they are all off.
+     */
+    public function mostDemanding(HvacMode $mode): ?Temperature
+    {
+        $most = null;
+        foreach ($this->temperatures as $index => $temperature) {
+            if (null === $temperature || !str_ends_with($index, '/'.$mode->value)) {
+                continue;
+            }
+            if (null === $most || (HvacMode::Heat === $mode ? $temperature->isAbove($most) : $temperature->isBelow($most))) {
+                $most = $temperature;
+            }
+        }
+
+        return $most;
+    }
+
     private function set(PresetKey $key, HvacMode $mode, ?Temperature $temperature): self
     {
         if (HvacMode::Off === $mode) {

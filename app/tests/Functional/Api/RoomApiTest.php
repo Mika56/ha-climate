@@ -396,13 +396,13 @@ final class RoomApiTest extends ApiTestCase
         $status = self::roomStatus($id, overrides: ['decision' => ['mode' => 'heat', 'target' => 22.0, 'reason' => ['code' => 'reason.boost', 'params' => []]]]);
         $this->engine()->answer('POST', '/internal/rooms/'.$id.'/boost', $status);
 
-        $response = $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 1.5, 'durationMinutes' => 60], self::asUser())->assertStatus(200);
+        $response = $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['target' => 22.5, 'durationMinutes' => 60], self::asUser())->assertStatus(200);
 
         self::assertSame(22.0, $response->data()->at('decision.target')->value());
-        self::assertSame(['delta' => 1.5, 'untilNextSlot' => false, 'actor' => 'Alice', 'durationMinutes' => 60], $this->engine()->bodyOf('/internal/rooms/'.$id.'/boost'));
+        self::assertSame(['target' => 22.5, 'untilNextSlot' => false, 'actor' => 'Alice', 'durationMinutes' => 60], $this->engine()->bodyOf('/internal/rooms/'.$id.'/boost'));
         self::assertStringContainsString('"params":{}', $response->body(), 'Empty parameters stay a JSON object.');
 
-        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 2, 'untilNextSlot' => true])->assertStatus(200);
+        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['target' => 23, 'untilNextSlot' => true])->assertStatus(200);
         self::assertSame('api', $this->engine()->bodyOf('/internal/rooms/'.$id.'/boost', 1)['actor']);
     }
 
@@ -410,22 +410,51 @@ final class RoomApiTest extends ApiTestCase
     {
         $id = $this->createRoom();
 
-        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 9, 'durationMinutes' => 0])->assertViolation('delta')->assertViolation('durationMinutes');
-        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 1])->assertViolation('durationMinutes');
-        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 1.2, 'durationMinutes' => 5])->assertViolation('delta');
-        $this->call('startBoost', 'POST', '/api/rooms/0199e3a0-0000-7000-8000-000000000000/boost', ['delta' => 1, 'durationMinutes' => 5])->assertError(404, 'not_found');
+        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['target' => 36, 'durationMinutes' => 0])->assertViolation('target')->assertViolation('durationMinutes');
+        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['target' => 22])->assertViolation('durationMinutes');
+        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['target' => 4.9, 'durationMinutes' => 5])->assertViolation('target');
+        $this->call('startBoost', 'POST', '/api/rooms/0199e3a0-0000-7000-8000-000000000000/boost', ['target' => 22, 'durationMinutes' => 5])->assertError(404, 'not_found');
 
         $this->engine()->answer('POST', '/internal/rooms/'.$id.'/boost', ['error' => 'no_active_mode', 'message' => 'The season is off.'], 409);
-        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 1, 'durationMinutes' => 5])->assertError(409, 'no_active_mode');
+        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['target' => 22, 'durationMinutes' => 5])->assertError(409, 'no_active_mode');
 
         $this->engine()->answer('POST', '/internal/rooms/'.$id.'/boost', ['error' => 'room_not_found', 'message' => 'gone'], 404);
-        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 1, 'durationMinutes' => 5])->assertError(404, 'not_found');
+        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['target' => 22, 'durationMinutes' => 5])->assertError(404, 'not_found');
 
         $this->engine()->answer('POST', '/internal/rooms/'.$id.'/boost', ['error' => 'invalid_request', 'message' => 'bad'], 400);
-        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 1, 'durationMinutes' => 5])->assertViolation('');
+        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['target' => 22, 'durationMinutes' => 5])->assertViolation('');
 
         $this->engine()->goDown();
-        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 1, 'durationMinutes' => 5])->assertError(503, 'engine_unavailable');
+        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['target' => 22, 'durationMinutes' => 5])->assertError(503, 'engine_unavailable');
+    }
+
+    public function testARoomIsStoppedThroughTheEngine(): void
+    {
+        $id = $this->createRoom();
+        $this->engine()->answer('POST', '/internal/rooms/'.$id.'/stop', self::roomStatus($id));
+
+        $this->call('stopRoom', 'POST', '/api/rooms/'.$id.'/stop', ['untilMinuteOfDay' => 1320], self::asUser())->assertStatus(200);
+        self::assertSame(['actor' => 'Alice', 'untilMinuteOfDay' => 1320], $this->engine()->bodyOf('/internal/rooms/'.$id.'/stop'));
+        $this->call('stopRoom', 'POST', '/api/rooms/'.$id.'/stop', ['durationMinutes' => 60])->assertStatus(200);
+        self::assertSame(['actor' => 'api', 'durationMinutes' => 60], $this->engine()->bodyOf('/internal/rooms/'.$id.'/stop', 1));
+
+        $this->call('stopRoom', 'POST', '/api/rooms/'.$id.'/stop', [])->assertViolation('durationMinutes');
+        $this->call('stopRoom', 'POST', '/api/rooms/'.$id.'/stop', ['durationMinutes' => 60, 'untilMinuteOfDay' => 60])->assertViolation('untilMinuteOfDay');
+        $this->call('stopRoom', 'POST', '/api/rooms/0199e3a0-0000-7000-8000-000000000000/stop', ['durationMinutes' => 60])->assertError(404, 'not_found');
+
+        $this->engine()->answer('POST', '/internal/rooms/'.$id.'/stop', ['error' => 'paused', 'message' => 'HA Climate is paused.'], 409);
+        $this->call('stopRoom', 'POST', '/api/rooms/'.$id.'/stop', ['durationMinutes' => 60])->assertError(409, 'paused');
+    }
+
+    public function testStopSignalsAreSavedAndChecked(): void
+    {
+        $fire = ['entityId' => 'binary_sensor.fireplace', 'kind' => 'active', 'threshold' => null, 'value' => null];
+        $created = $this->call('createRoom', 'POST', '/api/rooms', self::roomBody(overrides: ['stopSignals' => [$fire]]))->assertStatus(201)->json();
+        self::assertSame([$fire], $created['stopSignals']);
+
+        $this->call('createRoom', 'POST', '/api/rooms', self::roomBody('Other', 'climate.other', ['stopSignals' => [$fire, $fire, ['entityId' => 'sensor.flue', 'kind' => 'above']]]))
+            ->assertViolation('stopSignals[1].entityId')
+            ->assertViolation('stopSignals[2].threshold');
     }
 
     public function testBoostAndCancelAreRefusedWhileHaClimateIsPaused(): void
@@ -434,7 +463,7 @@ final class RoomApiTest extends ApiTestCase
         $this->engine()->answer('POST', '/internal/rooms/'.$id.'/boost', ['error' => 'paused', 'message' => 'HA Climate is paused.'], 409);
         $this->engine()->answer('DELETE', '/internal/rooms/'.$id.'/override', ['error' => 'paused', 'message' => 'HA Climate is paused.'], 409);
 
-        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['delta' => 1, 'durationMinutes' => 5])->assertError(409, 'paused');
+        $this->call('startBoost', 'POST', '/api/rooms/'.$id.'/boost', ['target' => 22, 'durationMinutes' => 5])->assertError(409, 'paused');
         $this->call('cancelOverride', 'DELETE', '/api/rooms/'.$id.'/override')->assertError(409, 'paused');
     }
 

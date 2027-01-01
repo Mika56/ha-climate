@@ -11,7 +11,7 @@ use App\Application\Engine\Override\OverrideRejectedException;
 use App\Domain\Exception\DomainExceptionInterface;
 
 /**
- * `DELETE /internal/rooms/{roomId}/override`: cancels the boost or manual override of a room and answers
+ * `DELETE /internal/rooms/{roomId}/override`: cancels the boost, stop or manual override of a room and answers
  * with its new status. The optional `actor` query parameter names the Home Assistant user for the audit
  * trail (default `api`). 404 when the room has no override in force.
  */

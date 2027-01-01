@@ -25,6 +25,22 @@ final readonly class HouseEmptyContributor implements RoomFactContributorInterfa
     }
 
     /**
+     * Whether a tracked person is known to be home.
+     *
+     * @param list<EntityId> $trackedPersons
+     */
+    public static function someoneHome(array $trackedPersons, StateStore $states): bool
+    {
+        foreach ($trackedPersons as $person) {
+            if (self::HOME === $states->get($person)?->state) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param list<EntityId> $trackedPersons
      */
     public static function emptySince(array $trackedPersons, StateStore $states): ?\DateTimeImmutable

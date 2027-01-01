@@ -16,7 +16,7 @@ use App\Domain\Schedule\AnchoredSlotStart;
  * open or closed).
  *
  * Trigger codes: the cause itself for the engine's own causes; for an entity change, the part the entity plays
- * in the room: `presence`, `opening`, `temperature`, `device`, `person` (tracked person, i.e. the house
+ * in the room: `presence`, `stop_signal`, `opening`, `temperature`, `device`, `person` (tracked person, i.e. the house
  * occupancy), `weather`, `anchor` (time anchor of a schedule slot) or `entity`.
  */
 final readonly class EvaluationTrigger
@@ -53,8 +53,7 @@ final readonly class EvaluationTrigger
         $entityId = substr($cause, \strlen(self::STATE_PREFIX));
         $current = $snapshot->states->get($entityId);
         $state = $current->state ?? 'unknown';
-        $friendlyName = $current?->attributes['friendly_name'] ?? null;
-        $name = \is_string($friendlyName) && '' !== trim($friendlyName) ? $friendlyName : $entityId;
+        $name = $current?->name() ?? $entityId;
 
         foreach ($room->presenceSignals as $signal) {
             if ((string) $signal->entityId === $entityId) {
@@ -62,6 +61,11 @@ final readonly class EvaluationTrigger
             }
         }
 
+        foreach ($room->stopSignals as $signal) {
+            if ((string) $signal->entityId === $entityId) {
+                return new self($cause, 'stop_signal', $name, $signal->isActive($state) ? 'on' : 'off');
+            }
+        }
         if (self::contains($room->openings, $entityId)) {
             return new self($cause, 'opening', $name, match (true) {
                 \in_array($state, self::OPEN_STATES, true) => 'open',

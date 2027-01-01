@@ -42,6 +42,28 @@ final class PresetTemperaturesTest extends TestCase
         self::assertSame(19.0, $changed->for($eco, HvacMode::Heat)?->toFloat());
     }
 
+    public function testTheMostDemandingTemperatureIsTheWarmestWhenHeatingAndTheCoolestWhenCooling(): void
+    {
+        $temperatures = PresetTemperatures::empty();
+        foreach (['eco' => [18.0, 27.0], 'comfort' => [21.0, 24.0], 'night' => [17.0, 25.0]] as $key => [$heat, $cool]) {
+            $temperatures = $temperatures
+                ->with(new PresetKey($key), HvacMode::Heat, new Temperature($heat))
+                ->with(new PresetKey($key), HvacMode::Cool, new Temperature($cool));
+        }
+
+        self::assertSame(21.0, $temperatures->mostDemanding(HvacMode::Heat)?->toFloat());
+        self::assertSame(24.0, $temperatures->mostDemanding(HvacMode::Cool)?->toFloat());
+    }
+
+    public function testThereIsNoMostDemandingTemperatureWhenEveryPresetIsOff(): void
+    {
+        $temperatures = PresetTemperatures::empty()
+            ->withOff(new PresetKey('away'), HvacMode::Heat)
+            ->with(new PresetKey('away'), HvacMode::Cool, new Temperature(28.0));
+
+        self::assertNull($temperatures->mostDemanding(HvacMode::Heat));
+    }
+
     public function testAPairCanBeOff(): void
     {
         $night = new PresetKey('night');

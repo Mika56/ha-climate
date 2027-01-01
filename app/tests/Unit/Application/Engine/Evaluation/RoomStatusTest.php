@@ -15,7 +15,7 @@ use App\Application\Engine\State\StateStore;
 use App\Application\Port\HomeAssistant\EntityState;
 use App\Application\Port\HomeAssistant\StateContext;
 use App\Domain\Climate\Season;
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Decision\ActiveOverride;
 use App\Domain\Decision\Decision;
 use App\Domain\Decision\GlobalPolicy;
@@ -54,7 +54,7 @@ final class RoomStatusTest extends TestCase
         );
         $facts = RoomFacts::none()
             ->withCurrentTemperature(Fixtures::temperature(19.5))
-            ->withOverride(ActiveOverride::boost(new TemperatureDelta(2.0), Fixtures::at('2026-10-26 10:00'), true));
+            ->withOverride(ActiveOverride::boost(new Temperature(23.0), Fixtures::at('2026-10-26 10:00'), true));
 
         $status = (new RoomStatusFactory())->create(Fixtures::room(), Decision::heat(Fixtures::temperature(21.0), new Reason('reason.schedule', ['preset' => 'comfort'])), $facts, $snapshot);
 
@@ -62,8 +62,9 @@ final class RoomStatusTest extends TestCase
             'roomId' => 'living',
             'name' => 'Living room',
             'currentTemperature' => 19.5,
+            'comfortTarget' => 21.0,
             'decision' => ['mode' => 'heat', 'target' => 21.0, 'reason' => ['code' => 'reason.schedule', 'params' => ['preset' => 'comfort']]],
-            'override' => ['type' => 'boost', 'delta' => 2.0, 'target' => null, 'endsAt' => '2026-10-26T10:00:00+01:00', 'untilNextSlot' => true],
+            'override' => ['type' => 'boost', 'target' => 23.0, 'endsAt' => '2026-10-26T10:00:00+01:00', 'untilNextSlot' => true],
             'devices' => [['entityId' => 'climate.living', 'role' => 'reversible', 'state' => 'heat', 'targetTemperature' => 21.0, 'currentTemperature' => 19.5, 'running' => null, 'deferredUntil' => null]],
             'facts' => ['openingOpenSince' => null, 'roomVacantSince' => null, 'presence' => null, 'occupiedAt' => null, 'houseEmptySince' => null, 'heatingRatePerHour' => null],
             'alerts' => [],

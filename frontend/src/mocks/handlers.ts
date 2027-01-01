@@ -6,6 +6,7 @@ import type {
   BoostInput,
   NotificationSettings,
   Overview,
+  PresenceSignal,
   Preset,
   Room,
   RoomInput,
@@ -14,6 +15,7 @@ import type {
   ScheduleInput,
   Season,
   Settings,
+  StopInput,
   UserPreferences,
   ValidationError,
 } from '@/api/types'
@@ -56,15 +58,17 @@ export function validateRoom(input: RoomInput): Violation[] {
     bound(`devices[${i}].minOffSeconds`, d.minOffSeconds, 0, 7200)
     bound(`devices[${i}].hysteresis`, d.hysteresis, 0, 2)
   })
-  ;(input.presenceSignals ?? []).forEach((signal, i) => {
-    const path = `presenceSignals[${i}]`
+  const checkSignal = (list: string) => (signal: PresenceSignal, i: number) => {
+    const path = `${list}[${i}]`
     if (signal.kind === 'above' && (signal.threshold ?? null) === null) {
       v.push({ path: `${path}.threshold`, message: 'Le seuil est obligatoire.' })
     }
     if (signal.kind === 'equals' && (signal.value ?? '').trim() === '') {
       v.push({ path: `${path}.value`, message: 'La valeur est obligatoire.' })
     }
-  })
+  }
+  input.presenceSignals?.forEach(checkSignal('presenceSignals'))
+  input.stopSignals?.forEach(checkSignal('stopSignals'))
   input.presetTemperatures.forEach((p, i) => {
     if (p.heat !== null) bound(`presetTemperatures[${i}].heat`, p.heat, 5, 35)
     if (p.cool !== null) bound(`presetTemperatures[${i}].cool`, p.cool, 5, 35)
@@ -308,8 +312,8 @@ export const handlers = [
     if (!db.rooms.some((r) => r.id === id)) return fail(404, 'not_found')
     const body = (await request.json()) as BoostInput
     const violations: Violation[] = []
-    if (!(body.delta >= 0.5 && body.delta <= 5 && body.delta % 0.5 === 0)) {
-      violations.push(outOfRange('delta', 0.5, 5))
+    if (!(body.target >= 5 && body.target <= 35)) {
+      violations.push(outOfRange('target', 5, 35))
     }
     if (!body.durationMinutes && !body.untilNextSlot) {
       violations.push({
@@ -321,12 +325,34 @@ export const handlers = [
     if (db.settings.paused) return fail(409, 'paused', 'HA Climate is paused.')
     db.overrides[id] = {
       type: 'boost',
-      delta: body.delta,
-      target: null,
+      target: body.target,
       endsAt: body.durationMinutes
         ? new Date(Date.now() + body.durationMinutes * MINUTE).toISOString()
         : null,
       untilNextSlot: body.untilNextSlot ?? false,
+    }
+    return json<RoomStatus>(emitRoom(id) as RoomStatus)
+  }),
+  http.post('*/api/rooms/:roomId/stop', async ({ params, request }) => {
+    const id = String(params.roomId)
+    if (!db.rooms.some((r) => r.id === id)) return fail(404, 'not_found')
+    const { durationMinutes, untilMinuteOfDay } = (await request.json()) as StopInput
+    if ((durationMinutes === undefined) === (untilMinuteOfDay === undefined)) {
+      return invalid([{ path: 'durationMinutes', message: 'Indiquez une durée ou une heure.' }])
+    }
+    if (db.settings.paused) return fail(409, 'paused', 'HA Climate is paused.')
+    const end = new Date()
+    if (untilMinuteOfDay !== undefined) {
+      end.setHours(0, untilMinuteOfDay, 0, 0)
+      if (end.getTime() <= Date.now()) end.setDate(end.getDate() + 1)
+    } else {
+      end.setTime(Date.now() + (durationMinutes ?? 0) * MINUTE)
+    }
+    db.overrides[id] = {
+      type: 'stop',
+      target: null,
+      endsAt: end.toISOString(),
+      untilNextSlot: false,
     }
     return json<RoomStatus>(emitRoom(id) as RoomStatus)
   }),

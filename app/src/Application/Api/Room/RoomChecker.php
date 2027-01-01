@@ -64,6 +64,7 @@ final readonly class RoomChecker
         $this->checkPresetTemperatures($request, $presets, $violations);
 
         $this->presenceSignals->check($request->signals(), 'presenceSignals', $violations);
+        $this->presenceSignals->check($request->stopSignals, 'stopSignals', $violations);
 
         $given = [];
         foreach ($request->devices as $index => $device) {

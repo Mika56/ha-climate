@@ -27,13 +27,13 @@ final class ActiveOverrideContributorTest extends EngineTestCase
     {
         $room = $this->roomWithSeason(Season::Winter);
         $now = $this->clock()->now();
-        $this->save(RoomOverride::boost($room, HvacMode::Heat, 2.5, $now->modify('-10 minutes'), $now->modify('+1 hour'), true, 'user-1'));
+        $this->save(RoomOverride::boost($room, HvacMode::Heat, 22.5, $now->modify('-10 minutes'), $now->modify('+1 hour'), true, 'user-1'));
 
         $facts = $this->contribute();
 
         self::assertNotNull($facts->override);
         self::assertSame(OverrideType::Boost, $facts->override->type);
-        self::assertSame(2.5, $facts->override->delta?->toFloat());
+        self::assertSame(22.5, $facts->override->target?->toFloat());
         self::assertTrue($facts->override->untilNextSlot);
         self::assertSame($now->modify('+1 hour')->getTimestamp(), $facts->override->endsAt?->getTimestamp());
     }
@@ -62,13 +62,13 @@ final class ActiveOverrideContributorTest extends EngineTestCase
         self::assertTrue($override->isManualOff());
     }
 
-    public function testABoostWithoutDeltaIsIgnored(): void
+    public function testABoostWithoutTargetIsIgnored(): void
     {
         $room = $this->roomWithSeason(Season::Winter);
         $now = $this->clock()->now();
-        $boost = RoomOverride::boost($room, HvacMode::Heat, 2.0, $now->modify('-10 minutes'), $now->modify('+1 hour'), false, 'user-1');
+        $boost = RoomOverride::boost($room, HvacMode::Heat, 22.0, $now->modify('-10 minutes'), $now->modify('+1 hour'), false, 'user-1');
         $this->save($boost);
-        $this->em()->getConnection()->executeStatement('UPDATE room_override SET delta = NULL');
+        $this->em()->getConnection()->executeStatement('UPDATE room_override SET absolute_target = NULL');
         $this->em()->clear();
 
         self::assertNull($this->contribute()->override);
@@ -78,7 +78,7 @@ final class ActiveOverrideContributorTest extends EngineTestCase
     {
         $room = $this->roomWithSeason(Season::Winter);
         $now = $this->clock()->now();
-        $this->save(RoomOverride::boost($room, HvacMode::Heat, 2.0, $now->modify('-3 hours'), $now->modify('-1 hour'), false, 'user-1'));
+        $this->save(RoomOverride::boost($room, HvacMode::Heat, 22.0, $now->modify('-3 hours'), $now->modify('-1 hour'), false, 'user-1'));
 
         self::assertNull($this->contribute()->override);
     }
@@ -87,7 +87,7 @@ final class ActiveOverrideContributorTest extends EngineTestCase
     {
         $room = $this->roomWithSeason(Season::Summer);
         $now = $this->clock()->now();
-        $this->save(RoomOverride::boost($room, HvacMode::Heat, 2.0, $now->modify('-10 minutes'), $now->modify('+1 hour'), false, 'user-1'));
+        $this->save(RoomOverride::boost($room, HvacMode::Heat, 22.0, $now->modify('-10 minutes'), $now->modify('+1 hour'), false, 'user-1'));
 
         self::assertNull($this->contribute()->override);
     }
@@ -113,7 +113,7 @@ final class ActiveOverrideContributorTest extends EngineTestCase
         $room = $this->roomWithSeason(Season::Winter);
         $this->seedDevice(mode: 'heat', target: 21.0);
         $now = $this->clock()->now();
-        $this->save(RoomOverride::boost($room, HvacMode::Heat, 2.0, $now->modify('-10 minutes'), $now->modify('+1 hour'), false, 'user-1'));
+        $this->save(RoomOverride::boost($room, HvacMode::Heat, 22.0, $now->modify('-10 minutes'), $now->modify('+1 hour'), false, 'user-1'));
 
         $this->startEngine();
 

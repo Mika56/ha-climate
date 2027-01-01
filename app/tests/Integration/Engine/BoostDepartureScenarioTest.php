@@ -12,7 +12,7 @@ use App\Application\Engine\Override\BoostDepartureHandler;
 use App\Application\Engine\Override\OverrideCommands;
 use App\Application\Port\HomeAssistant\CommandFailedException;
 use App\Domain\Climate\Season;
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Room\BoostOnDeparture;
 use App\Domain\Room\RoomId;
 use App\Infrastructure\Persistence\Repository\RoomOverrideRepository;
@@ -42,7 +42,7 @@ final class BoostDepartureScenarioTest extends NotificationTestCase
         $this->boost();
         $this->leaveFor(600);
 
-        self::assertSame(['reason.boost', 20.0], $this->decision());
+        self::assertSame(['reason.boost', 23.0], $this->decision());
         self::assertSame([], $this->questions());
     }
 
@@ -69,7 +69,7 @@ final class BoostDepartureScenarioTest extends NotificationTestCase
         $this->boost();
         $this->timers()->advance(600);
 
-        self::assertSame(['reason.boost', 20.0], $this->decision());
+        self::assertSame(['reason.boost', 23.0], $this->decision());
     }
 
     public function testTheNotificationAsksOncePerDeparture(): void
@@ -127,7 +127,7 @@ final class BoostDepartureScenarioTest extends NotificationTestCase
             $this->seedHouse('off');
         });
 
-        self::assertSame(['reason.boost', 20.0], $this->decision());
+        self::assertSame(['reason.boost', 23.0], $this->decision());
         self::assertSame([], $this->questions());
     }
 
@@ -139,7 +139,7 @@ final class BoostDepartureScenarioTest extends NotificationTestCase
 
         $this->press(0);
 
-        self::assertSame(['reason.boost', 20.0], $this->decision());
+        self::assertSame(['reason.boost', 23.0], $this->decision());
         self::assertSame('user-42', $this->auditEntries('audit.override.boost_kept')[0]->getActorId());
     }
 
@@ -156,7 +156,7 @@ final class BoostDepartureScenarioTest extends NotificationTestCase
 
         $this->boost();
         $this->press(1);
-        self::assertSame(['reason.boost', 20.0], $this->decision(), 'The answer was about the previous boost.');
+        self::assertSame(['reason.boost', 23.0], $this->decision(), 'The answer was about the previous boost.');
     }
 
     public function testNothingIsAskedNorEndedWhilePaused(): void
@@ -214,7 +214,7 @@ final class BoostDepartureScenarioTest extends NotificationTestCase
 
     private function boost(): void
     {
-        $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(2.0), 120, false, 'alice');
+        $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(23.0), 120, false, 'alice');
     }
 
     private function leaveFor(int $seconds): void

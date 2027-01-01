@@ -10,8 +10,8 @@ use App\Domain\Schedule\AnchoredSlotStart;
 
 /**
  * The entities whose unavailability matters, with the rooms that rely on them: temperature sensors, openings,
- * devices and the anchors of the schedules the rooms follow. The presence signals are not part of it: they are
- * optional hints that the vacancy logic already ignores when unavailable, and a flaky lamp must not take a room
+ * devices and the anchors of the schedules the rooms follow. The presence and stop signals are not part of it: they are
+ * optional hints already ignored when unavailable, and a flaky lamp must not take a room
  * out of control. The global entities (tracked persons, weather) are not part of it either.
  */
 final readonly class MonitoredEntities

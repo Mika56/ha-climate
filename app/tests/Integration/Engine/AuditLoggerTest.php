@@ -287,18 +287,22 @@ final class AuditLoggerTest extends EngineTestCase
         yield 'reason vacation' => ['audit.explanation.reason', ['reason' => 'vacation', 'returnAt' => '2026-11-02T18:00:00+01:00']];
         yield 'reason house empty' => ['audit.explanation.reason', ['reason' => 'house_empty', 'since' => '2026-10-26T06:00:00+01:00']];
         yield 'reason opening' => ['audit.explanation.reason', ['reason' => 'opening_open', 'since' => '2026-10-26T06:00:00+01:00']];
-        yield 'reason boost' => ['audit.explanation.reason', ['reason' => 'boost', 'delta' => 1.0, 'until' => '2026-10-26T09:00:00+01:00']];
+        yield 'reason boost' => ['audit.explanation.reason', ['reason' => 'boost', 'until' => '2026-10-26T09:00:00+01:00']];
         yield 'reason manual' => ['audit.explanation.reason', ['reason' => 'manual_override', 'until' => '2026-10-26T09:00:00+01:00']];
+        yield 'reason stopped' => ['audit.explanation.reason', ['reason' => 'stopped', 'until' => '2026-10-26T09:00:00+01:00']];
+        yield 'reason stop signal' => ['audit.explanation.reason', ['reason' => 'stop_signal', 'entity' => 'Fireplace']];
         yield 'reason room vacant' => ['audit.explanation.reason', ['reason' => 'room_vacant', 'preset' => 'Eco', 'since' => '2026-10-26T06:00:00+01:00']];
         yield 'reason old season off' => ['audit.explanation.reason', ['reason' => 'season_off']];
         yield 'reason minimum off time' => ['audit.explanation.reason', ['reason' => 'anti_cycling_min_off']];
         yield 'reason minimum run time' => ['audit.explanation.reason', ['reason' => 'anti_cycling_min_on']];
         yield 'reason unknown' => ['audit.explanation.reason', ['reason' => 'brand_new']];
-        foreach (['startup', 'reload', 'reconnect', 'boost', 'override_cancelled', 'alert', 'schedule', 'rule_deadline', 'command_deferred', 'timer', 'brand_new'] as $trigger) {
+        foreach (['startup', 'reload', 'reconnect', 'boost', 'stop', 'override_cancelled', 'alert', 'schedule', 'rule_deadline', 'command_deferred', 'timer', 'brand_new'] as $trigger) {
             yield 'trigger '.$trigger => ['audit.explanation.trigger', ['trigger' => $trigger]];
         }
         yield 'trigger presence on' => ['audit.explanation.trigger', ['trigger' => 'presence', 'trigger_entity' => 'Motion', 'trigger_state' => 'on']];
         yield 'trigger presence off' => ['audit.explanation.trigger', ['trigger' => 'presence', 'trigger_entity' => 'Motion', 'trigger_state' => 'off']];
+        yield 'trigger stop signal on' => ['audit.explanation.trigger', ['trigger' => 'stop_signal', 'trigger_entity' => 'Fireplace', 'trigger_state' => 'on']];
+        yield 'trigger stop signal off' => ['audit.explanation.trigger', ['trigger' => 'stop_signal', 'trigger_entity' => 'Fireplace', 'trigger_state' => 'off']];
         yield 'trigger opening open' => ['audit.explanation.trigger', ['trigger' => 'opening', 'trigger_entity' => 'Window', 'trigger_state' => 'open']];
         yield 'trigger opening closed' => ['audit.explanation.trigger', ['trigger' => 'opening', 'trigger_entity' => 'Window', 'trigger_state' => 'closed']];
         yield 'trigger opening unavailable' => ['audit.explanation.trigger', ['trigger' => 'opening', 'trigger_entity' => 'Window', 'trigger_state' => 'unavailable']];
@@ -329,11 +333,14 @@ final class AuditLoggerTest extends EngineTestCase
         yield 'notification failed' => ['audit.notification.failed', ['type' => 'window_open', 'target' => 'notify.mobile_app_phone', 'error' => 'boom']];
         yield 'boost ended in a vacant room' => ['audit.override.boost_ended_vacant', ['since' => '2026-10-26T06:00:00+01:00']];
         yield 'boost kept' => ['audit.override.boost_kept', []];
+        yield 'boost target' => ['audit.override.boost_target', ['target' => 22.5, 'until' => '2026-10-26T09:00:00+01:00']];
         yield 'boost cooling' => ['audit.override.boost_started', ['mode' => 'cool', 'delta' => 1.5, 'until' => '2026-10-26T09:00:00+01:00']];
         yield 'boost heating' => ['audit.override.boost_started', ['mode' => 'heat', 'delta' => 1.5, 'until' => '2026-10-26T09:00:00+01:00']];
         yield 'manual off' => ['audit.override.manual_started', ['mode' => 'off', 'until' => '2026-10-26T10:00:00+01:00']];
         yield 'manual heat' => ['audit.override.manual_started', ['mode' => 'heat', 'target' => 24.0, 'until' => '2026-10-26T10:00:00+01:00']];
         yield 'manual cool' => ['audit.override.manual_started', ['mode' => 'cool', 'target' => 24.0, 'until' => '2026-10-26T10:00:00+01:00']];
+        yield 'stop started' => ['audit.override.stop_started', ['until' => '2026-10-26T10:00:00+01:00']];
+        yield 'stop cancelled' => ['audit.override.cancelled', ['type' => 'stop']];
         yield 'override cancelled' => ['audit.override.cancelled', ['type' => 'boost']];
     }
 
@@ -349,6 +356,8 @@ final class AuditLoggerTest extends EngineTestCase
         }
         $tested = array_unique(array_map(static fn (array $case): string => $case[0], [...self::auditMessages()]));
 
+        // No longer written since a boost is a temperature, still worded for the history.
+        $used[] = 'audit.override.boost_started';
         $used = array_unique($used);
         sort($used);
         sort($tested);

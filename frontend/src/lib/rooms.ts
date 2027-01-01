@@ -15,6 +15,7 @@ export interface RoomForm {
   areaId: string | null
   temperatureSensor: string | null
   presenceSignals: PresenceSignal[]
+  stopSignals: PresenceSignal[]
   openings: string[]
   vacancyDelayMinutes: number
   minimumPresenceMinutes: number
@@ -81,6 +82,7 @@ export function emptyRoomForm(presetKeys: string[]): RoomForm {
     areaId: null,
     temperatureSensor: null,
     presenceSignals: [],
+    stopSignals: [],
     openings: [],
     vacancyDelayMinutes: toMinutes(ROOM_DEFAULTS.vacancyDelaySeconds),
     minimumPresenceMinutes: toMinutes(ROOM_DEFAULTS.minimumPresenceSeconds),
@@ -102,6 +104,7 @@ export function toRoomForm(room: Room, presetKeys: string[]): RoomForm {
     areaId: room.areaId ?? null,
     temperatureSensor: room.temperatureSensor,
     presenceSignals: room.presenceSignals.map(normalizeSignal),
+    stopSignals: (room.stopSignals ?? []).map(normalizeSignal),
     openings: [...room.openings],
     vacancyDelayMinutes: toMinutes(room.vacancyDelaySeconds),
     minimumPresenceMinutes: toMinutes(room.minimumPresenceSeconds),
@@ -129,6 +132,7 @@ export function fromRoomForm(form: RoomForm): RoomInput {
     areaId: form.areaId,
     temperatureSensor: form.temperatureSensor,
     presenceSignals: form.presenceSignals.map(normalizeSignal),
+    stopSignals: form.stopSignals.map(normalizeSignal),
     openings: form.openings,
     vacancyDelaySeconds: toSeconds(form.vacancyDelayMinutes),
     minimumPresenceSeconds: toSeconds(form.minimumPresenceMinutes),

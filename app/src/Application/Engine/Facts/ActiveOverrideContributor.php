@@ -6,7 +6,6 @@ namespace App\Application\Engine\Facts;
 
 use App\Application\Engine\EngineSnapshot;
 use App\Domain\Climate\Temperature;
-use App\Domain\Climate\TemperatureDelta;
 use App\Domain\Decision\ActiveOverride;
 use App\Domain\Decision\OverrideType;
 use App\Domain\Decision\RoomConfiguration;
@@ -18,7 +17,7 @@ use App\Infrastructure\Persistence\Repository\RoomRepository;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * The boost or manual override of the room that is in force now (and matches the active season's mode).
+ * The boost, stop or manual override of the room that is in force now (and matches the active season's mode).
  * A manual override without target means "off".
  */
 final readonly class ActiveOverrideContributor implements RoomFactContributorInterface
@@ -47,15 +46,17 @@ final readonly class ActiveOverrideContributor implements RoomFactContributorInt
 
     private function toDomain(RoomOverride $override): ActiveOverride
     {
-        $delta = $override->getDelta();
         $target = $override->getAbsoluteTarget();
 
         if (OverrideType::Boost === $override->getType()) {
-            if (null === $delta) {
-                throw new InvalidValueException('A boost requires a delta.');
+            if (null === $target) {
+                throw new InvalidValueException('A boost requires a target.');
             }
 
-            return ActiveOverride::boost(new TemperatureDelta($delta), $override->getEndsAt(), $override->isUntilNextSlot());
+            return ActiveOverride::boost(new Temperature($target), $override->getEndsAt(), $override->isUntilNextSlot(), $override->isOverridingAbsence());
+        }
+        if (OverrideType::Stop === $override->getType()) {
+            return ActiveOverride::stop($override->getEndsAt() ?? throw new InvalidValueException('A stop requires an end.'));
         }
         if (null === $target) {
             return ActiveOverride::manualOff($override->getEndsAt(), $override->isUntilNextSlot());

@@ -214,9 +214,9 @@ final class EngineStateTest extends PersistenceTestCase
         self::assertInstanceOf(Room::class, $other);
 
         $repository = $this->service(RoomOverrideRepository::class);
-        $repository->save(RoomOverride::boost($room, HvacMode::Heat, 2.0, self::at('2026-03-01 08:00'), self::at('2026-03-01 09:00'), false, 'user:alice'));
+        $repository->save(RoomOverride::boost($room, HvacMode::Heat, 23.0, self::at('2026-03-01 08:00'), self::at('2026-03-01 09:00'), false, 'user:alice'));
         $repository->save(RoomOverride::manual($room, HvacMode::Heat, 22.0, self::at('2026-03-01 08:30'), self::at('2026-03-01 10:30'), 'device'));
-        $repository->save(RoomOverride::boost($other, HvacMode::Cool, -1.5, self::at('2026-03-01 08:00'), null, true, 'user:bob'));
+        $repository->save(RoomOverride::boost($other, HvacMode::Cool, 22.5, self::at('2026-03-01 08:00'), null, true, 'user:bob'));
         $this->em()->clear();
 
         $at = self::at('2026-03-01 08:45');
@@ -224,7 +224,6 @@ final class EngineStateTest extends PersistenceTestCase
         self::assertInstanceOf(RoomOverride::class, $active);
         self::assertSame(OverrideType::Manual, $active->getType());
         self::assertSame(22.0, $active->getAbsoluteTarget());
-        self::assertNull($active->getDelta());
         self::assertSame('device', $active->getActor());
         self::assertSame(HvacMode::Heat, $active->getMode());
         self::assertFalse($active->isUntilNextSlot());
@@ -241,7 +240,7 @@ final class EngineStateTest extends PersistenceTestCase
         $untilNextSlot = $repository->findActiveForRoom($other, self::at('2026-03-05 00:00'));
         self::assertInstanceOf(RoomOverride::class, $untilNextSlot);
         self::assertTrue($untilNextSlot->isUntilNextSlot());
-        self::assertSame(-1.5, $untilNextSlot->getDelta());
+        self::assertSame(22.5, $untilNextSlot->getAbsoluteTarget());
         self::assertSame(OverrideType::Boost, $untilNextSlot->getType());
         self::assertCount(3, $repository->findAllActive(self::at('2026-03-01 08:45')));
 

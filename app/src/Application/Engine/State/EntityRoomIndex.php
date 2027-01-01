@@ -13,7 +13,7 @@ use App\Domain\Schedule\AnchoredSlotStart;
 /**
  * Routes an entity id to the rooms its changes can affect, and lists the entities worth subscribing to.
  *
- * A room is affected by its temperature sensor, presence signals, openings, devices and the anchors of the
+ * A room is affected by its temperature sensor, presence and stop signals, openings, devices and the anchors of the
  * schedules it follows; global entities (tracked persons, weather) affect every room.
  */
 final class EntityRoomIndex
@@ -73,7 +73,7 @@ final class EntityRoomIndex
         if (null !== $room->temperatureSensor) {
             $entities[] = $room->temperatureSensor;
         }
-        foreach ($room->presenceSignals as $signal) {
+        foreach ([...$room->presenceSignals, ...$room->stopSignals] as $signal) {
             $entities[] = $signal->entityId;
         }
         foreach ($room->devices as $device) {

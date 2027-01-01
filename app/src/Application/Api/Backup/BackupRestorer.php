@@ -190,6 +190,7 @@ final readonly class BackupRestorer
         }
 
         $this->presenceSignals->check($room->signals(), \sprintf('rooms[%d].presenceSignals', $index), $violations);
+        $this->presenceSignals->check($room->stopSignals, \sprintf('rooms[%d].stopSignals', $index), $violations);
 
         $given = [];
         foreach ($room->presetTemperatures as $temperatureIndex => $temperature) {

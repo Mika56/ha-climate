@@ -38,7 +38,7 @@ Everything else is configured in the add-on's own interface. Restart the add-on 
    empty (away). No pre-heating happens ahead of a slot whose preset is off. A new preset starts **Off** in every
    room until you give it a temperature.
 4. **Overview**: each room shows its current temperature, what the engine decided and *why* (the reason is always
-   displayed). You can apply a temporary boost or manual override from there.
+   displayed). You can boost a room (choose its temperature for a while) or [turn it off for a while](#turning-a-room-off-for-a-while) from there.
 
 ## How decisions are made
 
@@ -48,6 +48,7 @@ wins**, and its reason is shown in the interface:
 | Priority | Rule                    | Meaning                                                                |
 | -------: | ----------------------- | ---------------------------------------------------------------------- |
 |      900 | No device for the mode  | The room has no device able to heat (or cool) in the current mode.     |
+|      850 | Stop                    | The room was turned off for a while, or one of its stop signals is active. |
 |      800 | Vacation                | A vacation period is active: the away preset applies.                  |
 |      700 | House empty             | Nobody is home (all tracked persons away long enough): everything off, or the away preset (setting). |
 |      600 | Opening                 | A window or door has been open longer than the cut delay: devices off. |
@@ -55,6 +56,19 @@ wins**, and its reason is shown in the interface:
 |      400 | Room vacancy            | The room has been empty longer than its vacancy delay.                 |
 |     -900 | Pre-heating             | A warmer slot is coming: start early enough to reach it on time.       |
 |    -1000 | Schedule                | The slot currently in force in the room's weekly schedule.             |
+
+A **boost** sets the temperature of a room for a while, whatever its schedule. The overview suggests one: a bit more than
+the current target, and at least the comfort of the room. It is an explicit request, so it wins over what would hold the
+room back:
+
+- a slot whose preset is **Off**: the boost switches the room on;
+- a change of slot and pre-heating: the temperature stays the one you chose until the end of the boost;
+- a **vacant room** (see [Leaving a room during a boost](#leaving-a-room-during-a-boost));
+- an **empty house** or a **vacation**, when the boost is started during the absence, to prepare your return at an
+  unusual time. Once somebody is home it is a boost like any other: if everybody leaves again, the *house empty* rule
+  stops it after its delay. A boost started **before** everybody left is stopped in the same way.
+
+An open window and a stop still beat a boost.
 
 Devices are protected against short cycling (minimum on/off times) and use a hysteresis around the target. If a
 temperature sensor or device becomes unavailable, the room is removed from control and an alert is raised
@@ -100,13 +114,14 @@ Good to know:
 *Room left during a boost* (room editor, *Delays and reactions*) says what happens to a running boost once the room has
 been vacant for its vacancy delay:
 
-- **Keep the boost** (default): it goes on until its end, on top of the eco preset of the vacant room.
+- **Keep the boost** (default): it goes on until its end, at the temperature you chose.
 - **End the boost**: the room follows the *room vacancy* rule, and the boost does not come back with the next presence.
 - **Ask with a notification**: a notification offers to keep the boost or to go back to the schedule. Without an answer
   the boost goes on. The question is asked once per departure, and not while the boost has no effect (open window...).
 
 A boost started while the room was already empty, to warm it up before you come, is never concerned. The setting is about
-the room: an empty **house** still beats any boost. The buttons need the **Home Assistant mobile app** (Android or iOS)
+the room: when everybody leaves the **house**, the *house empty* rule stops the boost (see
+[How decisions are made](#how-decisions-are-made)). The buttons need the **Home Assistant mobile app** (Android or iOS)
 among the enabled destinations of the *Notifications* page, with the *Room left during a boost* type enabled; an
 answer given while HA Climate is stopped or disconnected is lost.
 
@@ -152,6 +167,19 @@ The add-on stores everything (rooms, schedules, history, secrets) in `/data`, wh
 backups (`hot` backup: the add-on keeps running; the database is consistent, SQLite being used in WAL mode).
 Restoring a Home Assistant backup restores the add-on's data. The **Settings** page also offers a JSON **export**
 and **import** of your configuration, useful to move to another installation.
+## Turning a room off for a while
+
+When something else heats the room (a fireplace, a stove...), there are two ways to keep its devices off. Both beat a
+boost, the schedule, pre-heating and the away preset.
+
+- **From the overview**: press **Turn off** on the room card and choose a duration or a time (the next time the clock of
+  Home Assistant shows it, so possibly tomorrow). The schedule resumes at that time, or when you press
+  **Turn back on**. It replaces a running boost or manual change, and a new boost or a manual change on the
+  device replaces it.
+- **With stop signals** (room editor, up to 20): entities that keep the room off as long as one of them is active, for
+  example a flue temperature *above* a threshold or a virtual switch. They work like the
+  [presence signals](#presence-signals), with the same three kinds; a missing or unavailable signal is ignored. The card
+  cannot override them: the room resumes when the signal stops.
 
 ## Troubleshooting
 
@@ -161,7 +189,7 @@ and **import** of your configuration, useful to move to another installation.
   resumes by itself when the entity is back.
 - **Somebody is in the room but it stays off**: the room card on the overview says why. Presence never starts a room by
   itself, it only avoids the setback of a vacant room: during a schedule slot whose preset is **Off** in that room, the
-  room stays off whoever is there, and a boost, which is added to a target, is not available. Change the slot, or the
+  room stays off whoever is there. Start a boost to choose a temperature for a while, or change the slot, or the
   preset's temperature in the room editor.
 - **Nothing happens, and the overview shows a banner**: HA Climate is paused (see [Pause](#pause)); press **Resume**.
 - **Need more detail**: set `log_level` to `debug` and restart; logs are JSON lines on the add-on Log tab.

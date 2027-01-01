@@ -19,6 +19,7 @@ use App\Domain\Preset\PresetKey;
  * return as a floor, so the room is at its target when people come back. The lead is zero for a room
  * without preheat. A room off for the absent preset is off while away; a room off for the preset at the return
  * is not raised. Each phase change is announced as a deadline.
+ * A boost asked for during the absence, to warm the house up for an early return, wins while it runs.
  */
 final readonly class VacationRule implements RoomRuleInterface
 {
@@ -31,7 +32,7 @@ final readonly class VacationRule implements RoomRuleInterface
     {
         $vacation = $context->facts->vacation;
         $mode = $context->mode();
-        if (null === $vacation) {
+        if (null === $vacation || true === $context->facts->override?->overridesAbsenceAt($context->now)) {
             return $next($context);
         }
 

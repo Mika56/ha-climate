@@ -8,14 +8,14 @@ use Amp\Http\Server\Request;
 use Amp\Http\Server\Response;
 use App\Application\Engine\Override\OverrideCommands;
 use App\Application\Engine\Override\OverrideRejectedException;
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Exception\DomainExceptionInterface;
 
 /**
  * `POST /internal/rooms/{roomId}/boost`: boosts a room, then answers with its new status.
  *
  * Body (JSON object, no other key accepted):
- * - `delta`: number from 0.5 to 5 (°C added when heating, removed when cooling);
+ * - `target`: number from 5 to 35, the temperature of the room (°C) while the boost runs;
  * - `durationMinutes`: optional integer from 1 to 1440;
  * - `untilNextSlot`: optional boolean, the boost ends when the next schedule slot starts;
  * - `actor`: optional name or id of the Home Assistant user (default `api`), kept in the audit trail.
@@ -23,12 +23,10 @@ use App\Domain\Exception\DomainExceptionInterface;
  */
 final readonly class BoostRoute implements InternalRouteInterface
 {
-    public const float MIN_DELTA = 0.5;
-    public const float MAX_DELTA = 5.0;
     public const int MAX_DURATION_MINUTES = 1440;
     public const string DEFAULT_ACTOR = 'api';
 
-    private const array KEYS = ['delta', 'durationMinutes', 'untilNextSlot', 'actor'];
+    private const array KEYS = ['target', 'durationMinutes', 'untilNextSlot', 'actor'];
 
     public function __construct(private OverrideCommands $commands)
     {
@@ -53,26 +51,18 @@ final readonly class BoostRoute implements InternalRouteInterface
     {
         try {
             $roomId = OverrideRouteSupport::roomId($request);
+            $body = OverrideRouteSupport::body($request, self::KEYS);
+            $actor = OverrideRouteSupport::actor($body);
         } catch (DomainExceptionInterface $e) {
             return OverrideRouteSupport::badRequest($e->getMessage());
         }
 
-        $body = json_decode($request->getBody()->buffer(), true);
-        if (!\is_array($body) || ([] !== $body && array_is_list($body))) {
-            return OverrideRouteSupport::badRequest('The body must be a JSON object.');
+        $target = $body['target'] ?? null;
+        if (!\is_int($target) && !\is_float($target)) {
+            return OverrideRouteSupport::badRequest('"target" is required and must be a number.');
         }
-
-        $unknown = array_diff(array_keys($body), self::KEYS);
-        if ([] !== $unknown) {
-            return OverrideRouteSupport::badRequest(\sprintf('Unknown field "%s".', implode('", "', array_map(strval(...), $unknown))));
-        }
-
-        $delta = $body['delta'] ?? null;
-        if (!\is_int($delta) && !\is_float($delta)) {
-            return OverrideRouteSupport::badRequest('"delta" is required and must be a number.');
-        }
-        if ($delta < self::MIN_DELTA || $delta > self::MAX_DELTA) {
-            return OverrideRouteSupport::badRequest(\sprintf('"delta" must be between %.1f and %.1f.', self::MIN_DELTA, self::MAX_DELTA));
+        if ($target < Temperature::MIN || $target > Temperature::MAX) {
+            return OverrideRouteSupport::badRequest(\sprintf('"target" must be between %.1f and %.1f.', Temperature::MIN, Temperature::MAX));
         }
 
         $duration = $body['durationMinutes'] ?? null;
@@ -88,13 +78,8 @@ final readonly class BoostRoute implements InternalRouteInterface
             return OverrideRouteSupport::badRequest('Give "durationMinutes" or set "untilNextSlot".');
         }
 
-        $actor = $body['actor'] ?? self::DEFAULT_ACTOR;
-        if (!\is_string($actor) || '' === trim($actor) || mb_strlen($actor) > 128) {
-            return OverrideRouteSupport::badRequest('"actor" must be a string of 1 to 128 characters.');
-        }
-
         try {
-            $status = $this->commands->boost($roomId, new TemperatureDelta((float) $delta), $duration, $untilNextSlot, trim($actor));
+            $status = $this->commands->boost($roomId, new Temperature((float) $target), $duration, $untilNextSlot, $actor);
         } catch (OverrideRejectedException $e) {
             return OverrideRouteSupport::rejected($e);
         }

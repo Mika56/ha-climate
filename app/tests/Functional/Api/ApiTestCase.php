@@ -236,6 +236,7 @@ abstract class ApiTestCase extends WebTestCase
             'roomId' => $roomId,
             'name' => $name,
             'currentTemperature' => 19.5,
+            'comfortTarget' => 21.0,
             'decision' => ['mode' => 'heat', 'target' => 21.0, 'reason' => ['code' => 'reason.no_rule', 'params' => []]],
             'override' => null,
             'devices' => [['entityId' => 'climate.living', 'role' => 'reversible', 'state' => 'heat', 'targetTemperature' => 21.0, 'currentTemperature' => 19.5, 'running' => true, 'deferredUntil' => null]],

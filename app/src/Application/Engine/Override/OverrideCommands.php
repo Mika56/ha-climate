@@ -7,11 +7,11 @@ namespace App\Application\Engine\Override;
 use App\Application\Engine\Evaluation\LiveStatusPublisher;
 use App\Application\Engine\Evaluation\RoomEvaluator;
 use App\Application\Engine\Evaluation\RoomStatus;
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Room\RoomId;
 
 /**
- * What the boost API does: change the room's override, evaluate the room at once so the devices follow,
+ * What the boost and stop API does: change the room's override, evaluate the room at once so the devices follow,
  * and answer with the resulting status.
  */
 final readonly class OverrideCommands
@@ -26,11 +26,21 @@ final readonly class OverrideCommands
     /**
      * @throws OverrideRejectedException
      */
-    public function boost(RoomId $roomId, TemperatureDelta $delta, ?int $durationMinutes, bool $untilNextSlot, string $actor): RoomStatus
+    public function boost(RoomId $roomId, Temperature $target, ?int $durationMinutes, bool $untilNextSlot, string $actor): RoomStatus
     {
-        $this->overrides->startBoost($roomId, $delta, $durationMinutes, $untilNextSlot, $actor);
+        $this->overrides->startBoost($roomId, $target, $durationMinutes, $untilNextSlot, $actor);
 
         return $this->evaluate($roomId, 'boost');
+    }
+
+    /**
+     * @throws OverrideRejectedException
+     */
+    public function stop(RoomId $roomId, ?int $durationMinutes, ?int $untilMinuteOfDay, string $actor): RoomStatus
+    {
+        $this->overrides->startStop($roomId, $durationMinutes, $untilMinuteOfDay, $actor);
+
+        return $this->evaluate($roomId, 'stop');
     }
 
     /**

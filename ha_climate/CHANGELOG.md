@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Boost to a temperature** (changed): a boost is now the temperature you want for a while, no longer a number of
+  degrees added to the schedule. It can therefore heat (or cool) a room that is off, and the temperature does not move
+  when the slot changes or when the room is vacant. The API takes `target` instead of `delta`. Boosts running during the
+  update are ended.
+- **Boost before coming home**: a boost started while the house is empty or during a vacation now runs until its end.
+  Once somebody is home, it stops as before if everybody leaves again.
+- **Turn a room off for a while**: a new button on the room card keeps a room off for a duration or until a time, for
+  example when a fire is lit.
+- **Stop signals**: each room can have sensors or switches that keep it off as long as they are active.
+
 ## 0.7.0
 
 - **Overview, boost**: a running boost (or manual change) now has its own highlighted strip on the room card, with its

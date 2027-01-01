@@ -67,8 +67,8 @@
     "network": "Erreur réseau : l’add-on est injoignable.",
     "fixFields": "Corrigez les champs suivants :",
     "codes": {
-      "no_active_mode": "Rien à booster : aucun appareil de cette pièce ne fonctionne pour la saison en cours.",
-      "paused": "HA Climate est en pause : reprenez-le pour booster une pièce.",
+      "no_active_mode": "Rien à piloter : aucun appareil de cette pièce ne fonctionne pour la saison en cours.",
+      "paused": "HA Climate est en pause : reprenez-le pour booster ou couper une pièce.",
       "no_enabled_target": "Aucune destination de notification n’est activée.",
       "preset_in_use": "Ce preset est encore utilisé par un planning ou par une règle système.",
       "preset_exists": "Un preset avec cet identifiant existe déjà.",
@@ -93,7 +93,7 @@
     "banner": "HA Climate est en pause : aucune action n’est envoyée, l’historique continue.",
     "resume": "Reprendre",
     "simulation": "Simulation",
-    "boostDisabled": "Le boost est indisponible tant que HA Climate est en pause.",
+    "boostDisabled": "Le boost et l’arrêt sont indisponibles tant que HA Climate est en pause.",
     "pausedToast": "HA Climate est en pause.",
     "resumedToast": "HA Climate a repris."
   },
@@ -153,15 +153,18 @@
     "paused": "En pause",
     "active": "Actif",
     "applied": "Réglage actif :",
-    "boostTitle": "Boost {delta} en cours",
+    "boostTitle": "Boost à {target} en cours",
     "manualTitle": "Surcharge manuelle : {target}",
     "overrideEnds": "Fin à {time}, encore {remaining}",
     "overrideEndsNextSlot": "Jusqu’au prochain créneau",
     "overrideNoEffect": "Sans effet pour le moment, voir la raison ci-dessous.",
-    "presentButOff": "Quelqu’un est présent, mais la présence ne relance pas un créneau coupé. Le boost s’ajoute à une consigne : il est indisponible tant que la pièce est coupée.",
+    "presentButOff": "Quelqu’un est présent, mais la présence ne relance pas un créneau coupé. Lancez un boost pour choisir une température.",
     "confirming": "Présence détectée, prise en compte à {time} si elle dure.",
     "startDeferred": "Mise en marche différée jusqu’à {time} pour protéger l’appareil (anti-cyclage).",
-    "stopDeferred": "Arrêt différé jusqu’à {time} pour protéger l’appareil (anti-cyclage)."
+    "stopDeferred": "Arrêt différé jusqu’à {time} pour protéger l’appareil (anti-cyclage).",
+    "stop": "Couper",
+    "cancelStop": "Réactiver la pièce",
+    "stopTitle": "Pièce coupée à la demande"
   },
   "badge": {
     "windowOpen": "Fenêtre ouverte · {duration}",
@@ -176,14 +179,23 @@
     "confirming": "Présence à confirmer"
   },
   "boost": {
-    "titleHeat": "Monter la consigne de",
-    "titleCool": "Baisser la consigne de",
-    "decrease": "Réduire l’écart",
-    "increase": "Augmenter l’écart",
+    "titleHeat": "Chauffer la pièce à",
+    "titleCool": "Rafraîchir la pièce à",
+    "decrease": "Baisser la température",
+    "increase": "Augmenter la température",
+    "difference": "{delta} par rapport à la consigne actuelle ({target})",
     "duration": "Durée",
     "durationGroup": "Durée du boost",
     "nextSlot": "Prochain créneau",
     "start": "Lancer le boost"
+  },
+  "stop": {
+    "titleHeat": "Couper le chauffage",
+    "titleCool": "Couper la climatisation",
+    "group": "Durée de la coupure",
+    "untilTime": "Jusqu’à…",
+    "time": "Heure de reprise",
+    "start": "Couper la pièce"
   },
   "alert": {
     "entity_unavailable": {
@@ -211,14 +223,16 @@
     "vacation": "Mode vacances : retour prévu le {returnAt}.",
     "house_empty": "Maison vide depuis {since} : tout est coupé.",
     "opening_open": "Fenêtre ouverte depuis {since} : appareil coupé, relance automatique à la fermeture.",
-    "boost": "Boost {delta} demandé depuis l’interface, fin : {until}.",
+    "boost": "Boost demandé depuis l’interface, fin : {until}.",
     "manual_override": "Consigne modifiée sur l’appareil : reprise du planning à {until}.",
     "room_vacant": "Pièce inoccupée depuis {since} : {preset} jusqu’au retour d’une présence.",
     "anti_cycling_min_off": "Mise en marche différée (anti-cyclage : durée d’arrêt minimale).",
     "anti_cycling_min_on": "Arrêt différé (anti-cyclage : durée de marche minimale).",
     "schedule_off": "Planning : {preset} jusqu’à {until}. Ce préréglage coupe la pièce.",
     "manual_override_off": "Éteint à la main : la pièce reste coupée, reprise du planning à {until}.",
-    "room_vacant_off": "Pièce inoccupée depuis {since} : coupée jusqu’au retour d’une présence."
+    "room_vacant_off": "Pièce inoccupée depuis {since} : coupée jusqu’au retour d’une présence.",
+    "stopped": "Coupée à la demande : reprise du planning à {until}.",
+    "stop_signal": "Coupée tant que « {entity} » est actif."
   },
   "rooms": {
     "list": "Liste des pièces",
@@ -522,6 +536,18 @@
       "active": "Occupée tant que l’entité est allumée (ou en lecture).",
       "above": "Occupée tant que la valeur dépasse {threshold} {unit}.",
       "equals": "Occupée tant que l’état est « {value} »."
+    }
+  },
+  "stopSignals": {
+    "title": "Signaux d’arrêt",
+    "hint": "Ce qui indique que la pièce doit rester coupée : une cheminée ou un poêle allumé, un interrupteur virtuel, une sonde de conduit…",
+    "help": "La pièce est coupée tant qu’un de ces signaux est actif, même pendant un boost, puis elle reprend son planning. Un signal indisponible est ignoré.",
+    "none": "Aucun signal d’arrêt.",
+    "add": "Ajouter un signal d’arrêt",
+    "hints": {
+      "active": "Coupée tant que l’entité est allumée (ou en lecture).",
+      "above": "Coupée tant que la valeur dépasse {threshold} {unit}.",
+      "equals": "Coupée tant que l’état est « {value} »."
     }
   }
 }

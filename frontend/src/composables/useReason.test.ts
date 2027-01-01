@@ -57,21 +57,6 @@ describe('useReason', () => {
     )
   })
 
-  it('signs a boost by the HVAC mode and formats numbers with the locale', async () => {
-    const fr = await translator('fr')
-    const heat = norm(
-      fr({ code: 'reason.boost', params: { delta: 1.5, until: at(10, 0) } }, 'heat'),
-    )
-    expect(heat).toContain('Boost +1,5 °C')
-    const cool = norm(
-      fr({ code: 'reason.boost', params: { delta: 1.5, until: at(10, 0) } }, 'cool'),
-    )
-    expect(cool).toContain('Boost −1,5 °C')
-    expect(norm(fr({ code: 'reason.boost', params: { delta: -2, until: at(10, 0) } }))).toContain(
-      '−2,0 °C',
-    )
-  })
-
   it('shows "next slot" when the end is open and a dash for missing values', async () => {
     const fr = await translator('fr')
     expect(norm(fr({ code: 'reason.manual_override', params: { until: null } }))).toContain(
@@ -119,7 +104,6 @@ describe('useReason', () => {
             at: at(9, 0),
             since: at(8, 0),
             returnAt: at(9, 0),
-            delta: 1,
           },
         })
         expect(out, code).not.toContain('Decision:')

@@ -16,7 +16,8 @@ every decision.
 - **Per-room weekly schedules** with *anchored slots* (a slot can follow a time or an event such as "when I get up").
 - **Presence, vacancy and vacation** handling: rooms and the whole home can be set back automatically.
 - **Windows**: opening a window pauses the room after a delay and resumes it when closed.
-- **Boost**: temporary comfort for a chosen duration, back to the schedule afterwards.
+- **Boost**: the temperature you choose for a while, even in a room that is off, back to the schedule afterwards; also from away, to warm the house up before you arrive.
+- **Turn a room off for a while**: for a duration, until a time, or as long as a sensor says so (a lit fireplace, for example).
 - **Manual changes are respected**: a change made on the thermostat is detected and kept until the next slot.
 - **Pre-heating**: learns how long each room takes to warm up and starts early enough to reach the target on time.
 - **Anti short-cycling**: minimum on/off times protect your equipment.

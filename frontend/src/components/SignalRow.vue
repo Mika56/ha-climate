@@ -17,6 +17,8 @@ const props = defineProps<{
   /** Names suggested for an "equals" signal (the areas of Home Assistant). */
   suggestions: string[]
   errors: { entityId?: string; kind?: string; threshold?: string; value?: string }
+  /** What the active signal says of the room: somebody is there, or it must be off. */
+  purpose?: 'presence' | 'stop'
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: PresenceSignal]; remove: [] }>()
 
@@ -32,6 +34,12 @@ const kinds = computed<SegmentOption<PresenceSignalKind>[]>(() => [
 const unit = computed(() => props.entity?.unit || 'W')
 const hint = computed(() => {
   const s = props.modelValue
+  if (props.purpose === 'stop') {
+    if (s.kind === 'above')
+      return t('stopSignals.hints.above', { threshold: s.threshold ?? '…', unit: unit.value })
+    if (s.kind === 'equals') return t('stopSignals.hints.equals', { value: s.value || '…' })
+    return t('stopSignals.hints.active')
+  }
   if (s.kind === 'above')
     return t('signals.hints.above', { threshold: s.threshold ?? '…', unit: unit.value })
   if (s.kind === 'equals') return t('signals.hints.equals', { value: s.value || '…' })

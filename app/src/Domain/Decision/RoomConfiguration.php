@@ -23,6 +23,7 @@ final readonly class RoomConfiguration
      * @param list<Device>         $devices
      * @param list<EntityId>       $openings
      * @param list<PresenceSignal> $presenceSignals
+     * @param list<PresenceSignal> $stopSignals     the room is off while one of them is active
      */
     public function __construct(
         public RoomId $id,
@@ -41,6 +42,7 @@ final readonly class RoomConfiguration
         public int $preheatMaxMinutes = 120,
         public int $minimumPresence = 0,
         public BoostOnDeparture $boostOnDeparture = BoostOnDeparture::Keep,
+        public array $stopSignals = [],
     ) {
         if ('' === trim($name)) {
             throw new InvalidValueException('Room name must not be empty.');

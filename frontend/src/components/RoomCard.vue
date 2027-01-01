@@ -2,16 +2,17 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api, unwrap } from '@/api/client'
-import type { BoostInput, RoomStatus, Season } from '@/api/types'
+import type { BoostInput, RoomStatus, Season, StopInput } from '@/api/types'
 import { useErrorReporter } from '@/composables/useErrorReporter'
 import { useFormatter } from '@/composables/useFormatter'
 import { useReason } from '@/composables/useReason'
-import { mdiFire, mdiFlash, mdiPencil, mdiSnowflake } from '@/lib/icons'
+import { mdiFire, mdiFlash, mdiPencil, mdiPower, mdiSnowflake } from '@/lib/icons'
 import { roomActivity } from '@/lib/rooms'
 import { useLiveStore } from '@/stores/live'
 import { usePresetStore } from '@/stores/presets'
 import BoostPanel from './BoostPanel.vue'
 import HaIcon from './HaIcon.vue'
+import StopPanel from './StopPanel.vue'
 
 const props = defineProps<{ status: RoomStatus; season: Season; now: Date }>()
 
@@ -22,7 +23,7 @@ const presets = usePresetStore()
 const live = useLiveStore()
 const report = useErrorReporter()
 
-const boostOpen = ref(false)
+const panel = ref<'boost' | 'stop' | null>(null)
 const busy = ref(false)
 
 interface Badge {
@@ -69,32 +70,52 @@ const targetTone = computed(() => {
   return mode.value === 'cool' ? 'tone-cool' : 'tone-heat'
 })
 
-const canBoost = computed(() => props.status.decision.mode !== 'off' && !props.status.override)
 const pausedHint = computed(() => (props.status.paused ? t('pause.boostDisabled') : undefined))
 
 const reasonCode = computed(() => props.status.decision.reason.code.replace(/^reason\./, ''))
 
-/** The boost or manual setting in force, shown apart so it cannot be missed. */
+/** What a boost does not override: it would have no effect for now. */
+const BEATS_BOOST = ['no_device', 'stop_signal', 'opening_open']
+const canBoost = computed(() => !props.status.override && !BEATS_BOOST.includes(reasonCode.value))
+const canStop = computed(
+  () => props.status.override?.type !== 'stop' && reasonCode.value !== 'no_device',
+)
+
+/** The boost, stop or manual setting in force, shown apart so it cannot be missed. */
 const override = computed(() => {
   const current = props.status.override
   if (!current) return null
-  const boost = current.type === 'boost'
+  const wording = {
+    boost: {
+      title: t('overview.boostTitle', {
+        target: fmt.value.temperature(current.target),
+      }),
+      reason: 'boost',
+      cancel: t('overview.cancelBoost'),
+    },
+    manual: {
+      title: t('overview.manualTitle', {
+        target: current.target === null ? t('hvac.off') : fmt.value.temperature(current.target),
+      }),
+      reason: 'manual_override',
+      cancel: t('overview.cancelManual'),
+    },
+    stop: {
+      title: t('overview.stopTitle'),
+      reason: 'stopped',
+      cancel: t('overview.cancelStop'),
+    },
+  }[current.type]
   return {
-    title: boost
-      ? t('overview.boostTitle', {
-          delta: fmt.value.delta(current.delta ?? 0, mode.value === 'cool' ? '−' : '+'),
-        })
-      : t('overview.manualTitle', {
-          target: current.target === null ? t('hvac.off') : fmt.value.temperature(current.target),
-        }),
+    title: wording.title,
     end: current.endsAt
       ? t('overview.overrideEnds', {
           time: fmt.value.smart(current.endsAt, props.now),
           remaining: fmt.value.remaining(current.endsAt, props.now),
         })
       : t('overview.overrideEndsNextSlot'),
-    effective: reasonCode.value === (boost ? 'boost' : 'manual_override'),
-    cancel: boost ? t('overview.cancelBoost') : t('overview.cancelManual'),
+    effective: reasonCode.value === wording.reason,
+    cancel: wording.cancel,
   }
 })
 
@@ -176,7 +197,26 @@ async function startBoost(boost: BoostInput): Promise<void> {
         }),
       ),
     )
-    boostOpen.value = false
+    panel.value = null
+  } catch (error) {
+    report(error)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function startStop(stop: StopInput): Promise<void> {
+  busy.value = true
+  try {
+    live.upsert(
+      await unwrap(
+        api.POST('/api/rooms/{roomId}/stop', {
+          params: { path: { roomId: props.status.roomId } },
+          body: stop,
+        }),
+      ),
+    )
+    panel.value = null
   } catch (error) {
     report(error)
   } finally {
@@ -282,23 +322,43 @@ async function cancelOverride(): Promise<void> {
 
     <div class="actions">
       <button
-        v-if="canBoost && !boostOpen"
+        v-if="canBoost && !panel"
         type="button"
         class="btn"
         data-test="boost-open"
         :disabled="status.paused"
         :title="pausedHint"
-        @click="boostOpen = true"
+        @click="panel = 'boost'"
       >
         <HaIcon :path="mdiFlash" :size="18" />{{ t('overview.boost') }}
       </button>
+      <button
+        v-if="canStop && !panel"
+        type="button"
+        class="btn"
+        data-test="stop-open"
+        :disabled="status.paused"
+        :title="pausedHint"
+        @click="panel = 'stop'"
+      >
+        <HaIcon :path="mdiPower" :size="18" />{{ t('overview.stop') }}
+      </button>
     </div>
     <BoostPanel
-      v-if="boostOpen && !status.paused"
+      v-if="panel === 'boost' && !status.paused"
       :mode="mode"
+      :target="status.decision.target"
+      :comfort="status.comfortTarget"
       :busy="busy"
       @confirm="startBoost"
-      @close="boostOpen = false"
+      @close="panel = null"
+    />
+    <StopPanel
+      v-if="panel === 'stop' && !status.paused"
+      :mode="mode"
+      :busy="busy"
+      @confirm="startStop"
+      @close="panel = null"
     />
   </article>
 </template>

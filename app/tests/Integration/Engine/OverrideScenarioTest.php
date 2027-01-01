@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Engine;
 
+use App\Application\Engine\Lifecycle\ConfigurationReloader;
 use App\Application\Engine\Override\ManualOverrideSubscriber;
 use App\Application\Engine\Override\OverrideCommands;
 use App\Application\Engine\Override\OverrideManager;
@@ -11,12 +12,14 @@ use App\Application\Port\HomeAssistant\HomeAssistantConfig;
 use App\Application\Port\HomeAssistant\StateContext;
 use App\Domain\Climate\HvacMode;
 use App\Domain\Climate\Season;
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Decision\OverrideType;
 use App\Domain\Room\RoomId;
 use App\Infrastructure\Persistence\Entity\RoomOverride;
 use App\Infrastructure\Persistence\Enum\ActorType;
+use App\Infrastructure\Persistence\Repository\PresetRepository;
 use App\Infrastructure\Persistence\Repository\RoomOverrideRepository;
+use App\Infrastructure\Persistence\Repository\RoomRepository;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesNamespace;
 
@@ -46,7 +49,7 @@ final class OverrideScenarioTest extends EngineTestCase
 
     public function testABoostRaisesTheTargetThenTheScheduleResumesWithoutAnyHomeAssistantEvent(): void
     {
-        $status = $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(1.5), 60, false, 'alice');
+        $status = $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(22.5), 60, false, 'alice');
 
         self::assertSame(22.5, $status->decision->target?->toFloat());
         self::assertSame('reason.boost', $status->decision->reason->code);
@@ -66,17 +69,17 @@ final class OverrideScenarioTest extends EngineTestCase
         self::assertSame(['temperature' => 21.0, 'hvac_mode' => 'heat'], $calls[0]->serviceData);
         self::assertNull($this->roomStatus()->override);
 
-        $started = $this->auditEntries('audit.override.boost_started');
+        $started = $this->auditEntries('audit.override.boost_target');
         self::assertCount(1, $started);
         self::assertSame(ActorType::User, $started[0]->getActorType());
         self::assertSame('alice', $started[0]->getActorId());
-        self::assertSame(1.5, $started[0]->getParams()['delta']);
+        self::assertSame(22.5, $started[0]->getParams()['target']);
         self::assertSame('2026-10-26T09:00:00+01:00', $started[0]->getParams()['until']);
     }
 
     public function testABoostUntilTheNextSlotEndsWhenTheNightSlotStarts(): void
     {
-        $status = $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(1.0), null, true, 'alice');
+        $status = $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(22.0), null, true, 'alice');
 
         self::assertSame(22.0, $status->decision->target?->toFloat());
         self::assertTrue($status->override?->untilNextSlot);
@@ -95,17 +98,37 @@ final class OverrideScenarioTest extends EngineTestCase
 
     public function testTheEarlierOfTheDurationAndTheNextSlotEndsTheBoost(): void
     {
-        $short = $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(1.0), 30, true, 'alice');
+        $short = $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(22.0), 30, true, 'alice');
         self::assertSame('2026-10-26T07:30:00+00:00', $short->override?->endsAt?->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
 
-        $long = $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(1.0), 1000, true, 'alice');
+        $long = $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(22.0), 1000, true, 'alice');
         self::assertSame('2026-10-26T21:30:00+00:00', $long->override?->endsAt?->setTimezone(new \DateTimeZone('UTC'))->format(\DATE_ATOM));
         self::assertCount(1, $this->service(RoomOverrideRepository::class)->findAll(), 'A new boost replaces the previous override.');
     }
 
+    public function testABoostKeepsItsTemperatureOverASlotChangeAndASlotThatIsOff(): void
+    {
+        $room = $this->service(RoomRepository::class)->findAll()[0];
+        $room->setPresetTemperature($this->service(PresetRepository::class)->findOneByKey('night') ?? self::fail('No night preset.'), HvacMode::Heat, null);
+        $this->em()->flush();
+        $this->service(ConfigurationReloader::class)->reload();
+        $this->timers()->advance(14 * 3600);
+        $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(22.0), 120, false, 'alice');
+
+        $this->timers()->advance(3600);
+        self::assertSame(22.0, $this->roomStatus()->decision->target?->toFloat(), 'The night slot, off, started at 22:30.');
+
+        $this->timers()->advance(3600);
+        self::assertTrue($this->roomStatus()->decision->isOff());
+
+        $status = $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(20.0), 60, false, 'alice');
+        self::assertSame(20.0, $status->decision->target?->toFloat());
+        self::assertSame(21.0, $status->comfortTarget?->toFloat());
+    }
+
     public function testCancellingABoostPutsTheScheduleBackAtOnce(): void
     {
-        $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(2.0), 120, false, 'alice');
+        $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(23.0), 120, false, 'alice');
         $this->deviceAppliesCommand($this->homeAssistant()->serviceCalls()[0]);
         $this->homeAssistant()->clearServiceCalls();
 
@@ -214,7 +237,7 @@ final class OverrideScenarioTest extends EngineTestCase
 
     public function testARestartKeepsTheActiveBoostAndItsEnd(): void
     {
-        $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(1.5), 60, false, 'alice');
+        $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(22.5), 60, false, 'alice');
         $this->deviceAppliesCommand($this->homeAssistant()->serviceCalls()[0]);
         $this->engine()->stop();
         self::ensureKernelShutdown();

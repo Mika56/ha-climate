@@ -145,6 +145,7 @@ final readonly class ConfigurationLoader
             $room->getPreheatMaxMinutes(),
             $room->getMinimumPresenceSeconds(),
             $room->getBoostOnDeparture(),
+            $room->getStopSignals(),
         );
     }
 

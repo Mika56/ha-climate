@@ -14,7 +14,7 @@ use App\Application\Port\HomeAssistant\EntityState;
 use App\Application\Port\HomeAssistant\EntityStateChange;
 use App\Application\Port\HomeAssistant\StateContext;
 use App\Domain\Climate\Season;
-use App\Domain\Climate\TemperatureDelta;
+use App\Domain\Climate\Temperature;
 use App\Domain\Room\RoomId;
 use App\Infrastructure\Persistence\Repository\TimerRepository;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -120,19 +120,19 @@ final class AntiCyclingScenarioTest extends EngineTestCase
     {
         $this->deviceSeen('heat');
 
-        $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(1.5), 60, false, 'alice');
+        $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(22.5), 60, false, 'alice');
 
         self::assertSame(22.5, $this->homeAssistant()->serviceCalls()[0]->serviceData['temperature'], 'The device has run for 0 s, yet its setpoint moves at once.');
     }
 
     public function testASetpointWithinTheHysteresisIsNotSent(): void
     {
-        $status = $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(0.5), 60, false, 'alice');
+        $status = $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(21.5), 60, false, 'alice');
 
         self::assertSame(21.5, $status->decision->target?->toFloat());
         self::assertSame([], $this->homeAssistant()->serviceCalls(), '0.5 °C away is below the 1 °C hysteresis.');
 
-        $this->service(OverrideCommands::class)->boost($this->roomId, new TemperatureDelta(1.0), 60, false, 'alice');
+        $this->service(OverrideCommands::class)->boost($this->roomId, new Temperature(22.0), 60, false, 'alice');
 
         self::assertSame(22.0, $this->homeAssistant()->serviceCalls()[0]->serviceData['temperature']);
     }
