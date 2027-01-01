@@ -11,8 +11,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The texts of the notifications (translation domain `notifications`, ICU messages `<type>.title` and
- * `<type>.message`) in the language of the notified people: the locale forced in the settings if any, else the
- * Home Assistant language, else English. A language the add-on is not translated into falls back to English.
+ * `<type>.message`) in the language of the notified people: the locale of the destination if any, else the one
+ * forced in the settings, else the Home Assistant language, else English. A language the add-on is not translated
+ * into falls back to English.
  */
 final readonly class NotificationTexts
 {
@@ -32,40 +33,43 @@ final readonly class NotificationTexts
     /**
      * @param array<string, scalar|null> $params
      */
-    public function title(NotificationType $type, array $params = []): string
+    public function title(NotificationType $type, array $params = [], ?string $locale = null): string
     {
-        return $this->translator->trans($type->value.'.title', $params, self::DOMAIN, $this->locale());
+        return $this->translator->trans($type->value.'.title', $params, self::DOMAIN, $this->locale($locale));
     }
 
     /**
      * @param array<string, scalar|null> $params
      */
-    public function message(NotificationType $type, array $params = []): string
+    public function message(NotificationType $type, array $params = [], ?string $locale = null): string
     {
-        return $this->translator->trans($type->value.'.message', $params, self::DOMAIN, $this->locale());
+        return $this->translator->trans($type->value.'.message', $params, self::DOMAIN, $this->locale($locale));
     }
 
     /**
      * The label of a button of the notification.
      */
-    public function action(NotificationType $type, string $action): string
+    public function action(NotificationType $type, string $action, ?string $locale = null): string
     {
-        return $this->translator->trans($type->value.'.actions.'.$action, [], self::DOMAIN, $this->locale());
+        return $this->translator->trans($type->value.'.actions.'.$action, [], self::DOMAIN, $this->locale($locale));
     }
 
-    public function testTitle(): string
+    public function testTitle(?string $locale = null): string
     {
-        return $this->translator->trans('test.title', [], self::DOMAIN, $this->locale());
+        return $this->translator->trans('test.title', [], self::DOMAIN, $this->locale($locale));
     }
 
-    public function testMessage(): string
+    public function testMessage(?string $locale = null): string
     {
-        return $this->translator->trans('test.message', [], self::DOMAIN, $this->locale());
+        return $this->translator->trans('test.message', [], self::DOMAIN, $this->locale($locale));
     }
 
-    public function locale(): string
+    /**
+     * @param string|null $chosen the locale chosen for the destination, null to follow the settings
+     */
+    public function locale(?string $chosen = null): string
     {
-        $wanted = $this->settings->get()->getNotificationLocale() ?? $this->context->language();
+        $wanted = $chosen ?? $this->settings->get()->getNotificationLocale() ?? $this->context->language();
         $language = strtolower(substr($wanted, 0, 2));
 
         return \in_array($language, self::SUPPORTED_LOCALES, true) ? $language : self::DEFAULT_LOCALE;

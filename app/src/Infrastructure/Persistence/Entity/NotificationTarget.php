@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Infrastructure\Persistence\Entity;
 
 use App\Infrastructure\Persistence\Repository\NotificationTargetRepository;
+use App\Infrastructure\Persistence\Support\Guard;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Types\UuidType;
 use Symfony\Component\Uid\Uuid;
@@ -27,7 +28,13 @@ final class NotificationTarget
     #[ORM\Column(type: 'boolean')]
     private bool $enabled;
 
-    public function __construct(string $service, bool $enabled = true)
+    /**
+     * Language of the notifications sent to this destination, null to follow the global setting.
+     */
+    #[ORM\Column(type: 'string', length: 12, nullable: true)]
+    private ?string $locale;
+
+    public function __construct(string $service, bool $enabled = true, ?string $locale = null)
     {
         if (1 !== preg_match('/^notify\.[a-z0-9_]+$/', $service)) {
             throw new \InvalidArgumentException('A notification target must be a "notify.*" service.');
@@ -36,6 +43,7 @@ final class NotificationTarget
         $this->id = Uuid::v7();
         $this->service = $service;
         $this->enabled = $enabled;
+        $this->chooseLocale($locale);
     }
 
     public function getId(): Uuid
@@ -51,6 +59,16 @@ final class NotificationTarget
     public function isEnabled(): bool
     {
         return $this->enabled;
+    }
+
+    public function getLocale(): ?string
+    {
+        return $this->locale;
+    }
+
+    public function chooseLocale(?string $locale): void
+    {
+        $this->locale = Guard::nullableNotBlank($locale, 'locale');
     }
 
     public function enable(): void

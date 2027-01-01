@@ -95,6 +95,25 @@ final class BoostDepartureScenarioTest extends NotificationTestCase
         self::assertCount(2, $this->questions(), 'A new departure asks again.');
     }
 
+    public function testEachDestinationIsNotifiedInItsLanguage(): void
+    {
+        $this->addTarget('notify.english_phone', locale: 'en');
+        $this->startOccupied(BoostOnDeparture::Ask);
+        $this->boost();
+        $this->leaveFor(600);
+
+        self::assertCount(1, $this->questions(), 'Without a choice the destination follows Home Assistant, in French here.');
+        self::assertSame(['Maintenir le boost', 'Revenir au planning'], array_column($this->buttons(), 'title'));
+
+        $english = array_values(array_filter($this->notifications('english_phone'), static fn (RecordedServiceCall $call): bool => 'Boost running in an empty room' === $call->serviceData['title']));
+        self::assertCount(1, $english);
+        self::assertStringContainsString('has been empty since 08:00', self::stringData($english[0], 'message'));
+        $data = $english[0]->serviceData['data'] ?? null;
+        self::assertIsArray($data);
+        self::assertIsArray($data['actions']);
+        self::assertSame(['Keep the boost', 'Back to the schedule'], array_column($data['actions'], 'title'));
+    }
+
     public function testARestartDoesNotAskAgain(): void
     {
         $this->startOccupied(BoostOnDeparture::Ask);
