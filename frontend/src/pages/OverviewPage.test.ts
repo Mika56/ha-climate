@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { RoomStatus } from '@/api/types'
 import { ID } from '@/mocks/data'
 import { allStatuses, mockDb, resetMockDb } from '@/mocks/db'
 import { FakeEventSource } from '@/mocks/fakeEventSource'
@@ -121,6 +122,73 @@ describe('OverviewPage', () => {
     await bureau.find('[data-test="cancel-override"]').trigger('click')
     await settle()
     expect(mockDb.overrides[ID.bureau]).toBeUndefined()
+  })
+
+  /** Pushes a changed status of a room over the live stream. */
+  async function push(name: string, change: (status: RoomStatus) => Partial<RoomStatus>) {
+    const status = allStatuses().find((s) => s.name === name)
+    if (!status) throw new Error(`no status for ${name}`)
+    FakeEventSource.last?.open()
+    FakeEventSource.last?.emit('room', JSON.stringify({ ...status, ...change(status) }))
+    await settle()
+  }
+  const inMinutes = (minutes: number) => new Date(Date.now() + minutes * 60_000).toISOString()
+  const offBySchedule = () => ({
+    mode: 'off' as const,
+    target: null,
+    reason: { code: 'reason.schedule', params: { preset: 'away', until: inMinutes(120) } },
+  })
+  const notes = (wrapper: ReturnType<typeof card>) =>
+    wrapper.findAll('[data-test="note"]').map((n) => n.text())
+
+  it('shows the override in force, its end and the time left', async () => {
+    const { wrapper } = await mountApp('/')
+    const boost = card(wrapper, 'Chambre enfant').find('[data-test="override"]')
+    expect(boost.text()).toContain('Boost +1,5\u00a0°C en cours')
+    expect(boost.text()).toMatch(/Fin à \d\d:00, encore 1\u00a0h/)
+    expect(boost.find('[data-test="cancel-override"]').exists()).toBe(true)
+    expect(boost.find('[data-test="override-no-effect"]').exists()).toBe(false)
+    expect(card(wrapper, 'Bureau').find('[data-test="override"]').text()).toContain('22,0\u00a0°C')
+    expect(card(wrapper, 'Salon').find('[data-test="override"]').exists()).toBe(false)
+  })
+
+  it('tells when a boost has no effect, and still lets cancel it', async () => {
+    const { wrapper } = await mountApp('/')
+    await push('Chambre enfant', () => ({ decision: offBySchedule() }))
+    const enfant = card(wrapper, 'Chambre enfant')
+    expect(enfant.find('[data-test="override-no-effect"]').exists()).toBe(true)
+    expect(enfant.find('[data-test="cancel-override"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('explains why a room somebody is in stays off', async () => {
+    const { wrapper } = await mountApp('/')
+    await push('Salon', () => ({ decision: offBySchedule() }))
+    const salon = card(wrapper, 'Salon')
+    expect(salon.text()).toContain('Présence détectée')
+    expect(salon.find('[data-test="reason"]').text()).toContain('Ce préréglage coupe la pièce.')
+    expect(notes(salon)).toEqual([expect.stringContaining('Quelqu’un est présent')])
+  })
+
+  it('announces a presence to confirm and a command held back', async () => {
+    const { wrapper } = await mountApp('/')
+    await push('Cuisine', (s) => ({
+      facts: { ...s.facts, presence: 'confirming', occupiedAt: inMinutes(2) },
+      devices: s.devices.map((d) => ({ ...d, state: 'off', deferredUntil: inMinutes(5) })),
+    }))
+    const cuisine = card(wrapper, 'Cuisine')
+    expect(cuisine.text()).toContain('Présence à confirmer')
+    expect(cuisine.text()).toContain('Anti-cyclage')
+    expect(notes(cuisine)).toEqual([
+      expect.stringMatching(/prise en compte à \d\d:02/),
+      expect.stringMatching(/Mise en marche différée jusqu’à \d\d:05/),
+    ])
+  })
+
+  it('refreshes the recent decisions when a room changes', async () => {
+    const { wrapper } = await mountApp('/')
+    mockDb.audit = mockDb.audit.map((e) => ({ ...e, message: 'Décision toute fraîche' }))
+    await push('Salon', () => ({ decision: offBySchedule() }))
+    expect(wrapper.find('.log').text()).toContain('Décision toute fraîche')
   })
 
   it('closes the boost panel on cancel', async () => {

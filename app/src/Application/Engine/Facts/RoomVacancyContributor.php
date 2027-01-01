@@ -45,6 +45,6 @@ final readonly class RoomVacancyContributor implements RoomFactContributorInterf
 
         [$vacantSince, $occupiedAt] = $this->occupancy->observe($room, PresenceVacancy::since($room->presenceSignals, $readings), $snapshot->now);
 
-        return $facts->withRoomVacantSince($vacantSince, $occupiedAt);
+        return $facts->withRoomVacantSince($vacantSince, $occupiedAt, null === $vacantSince);
     }
 }

@@ -82,6 +82,8 @@ final readonly class RoomStatus implements \JsonSerializable
             'facts' => [
                 'openingOpenSince' => $this->instant($this->facts->openingOpenSince),
                 'roomVacantSince' => $this->instant($this->facts->roomVacantSince),
+                'presence' => $this->presence(),
+                'occupiedAt' => $this->instant($this->facts->occupiedAt),
                 'houseEmptySince' => $this->instant($this->facts->houseEmptySince),
                 'heatingRatePerHour' => null === $this->facts->heatingRatePerHour ? null : round($this->facts->heatingRatePerHour, 2),
             ],
@@ -102,6 +104,20 @@ final readonly class RoomStatus implements \JsonSerializable
             'target' => $this->decision->target?->toFloat(),
             'reason' => ['code' => $this->decision->reason->code, 'params' => $params],
         ];
+    }
+
+    /**
+     * What the presence signals say: `confirming` is a visit in a vacant room that has not lasted for the minimum
+     * presence yet; null when the room has no usable signal.
+     */
+    private function presence(): ?string
+    {
+        return match (true) {
+            $this->facts->occupied => 'occupied',
+            null !== $this->facts->occupiedAt => 'confirming',
+            null !== $this->facts->roomVacantSince => 'vacant',
+            default => null,
+        };
     }
 
     private function instant(?\DateTimeImmutable $instant): ?string

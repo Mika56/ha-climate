@@ -13,12 +13,14 @@ use App\Domain\Decision\RoomFacts;
 final readonly class RoomStatusFactory
 {
     /**
-     * @param list<AlertView> $alerts the active alerts of the room
+     * @param list<AlertView>                   $alerts   the active alerts of the room
+     * @param array<string, \DateTimeImmutable> $deferred until when a command is held back, per device
      */
-    public function create(RoomConfiguration $room, Decision $decision, RoomFacts $facts, EngineSnapshot $snapshot, array $alerts = []): RoomStatus
+    public function create(RoomConfiguration $room, Decision $decision, RoomFacts $facts, EngineSnapshot $snapshot, array $alerts = [], array $deferred = []): RoomStatus
     {
         $devices = [];
         foreach ($room->devices as $device) {
+            $deferredUntil = $deferred[(string) $device->entityId] ?? null;
             $state = $snapshot->states->get($device->entityId);
             $target = $state?->attributes['temperature'] ?? null;
             $current = $state?->attributes['current_temperature'] ?? null;
@@ -30,6 +32,7 @@ final readonly class RoomStatusFactory
                 is_numeric($target) ? (float) $target : null,
                 is_numeric($current) ? (float) $current : null,
                 self::running($state?->attributes['hvac_action'] ?? null),
+                $deferredUntil?->setTimezone($snapshot->now->getTimezone()),
             );
         }
 

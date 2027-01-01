@@ -198,10 +198,13 @@ export function computeStatus(
       targetTemperature: target,
       currentTemperature: mode === 'cool' ? sc.current.cool : sc.current.heat,
       running,
+      deferredUntil: null,
     })),
     facts: {
       openingOpenSince: sc.kind === 'window' ? iso(-32) : null,
       roomVacantSince: sc.kind === 'vacant' ? iso(-25) : null,
+      presence: sc.kind === 'vacant' ? 'vacant' : room.presenceSignals.length ? 'occupied' : null,
+      occupiedAt: null,
       houseEmptySince: null,
       heatingRatePerHour: 1.2,
     },

@@ -614,6 +614,11 @@ export interface components {
                 currentTemperature: number | null;
                 /** @description From hvac_action (heating/cooling) when the device reports it. */
                 running?: boolean | null;
+                /**
+                 * Format: date-time
+                 * @description Set while a command is held back by the anti short-cycling protection.
+                 */
+                deferredUntil: string | null;
             }[];
             /** @description Runtime facts behind the decision (for badges). */
             facts: {
@@ -621,6 +626,16 @@ export interface components {
                 openingOpenSince: string | null;
                 /** Format: date-time */
                 roomVacantSince: string | null;
+                /**
+                 * @description What the presence signals of the room say. `confirming`: somebody is there, but not yet for the minimum presence, so the room still counts as vacant. Null without usable signal.
+                 * @enum {string|null}
+                 */
+                presence: "occupied" | "confirming" | "vacant" | null;
+                /**
+                 * Format: date-time
+                 * @description While confirming, when the room will count as occupied.
+                 */
+                occupiedAt: string | null;
                 /** Format: date-time */
                 houseEmptySince: string | null;
                 heatingRatePerHour: number | null;

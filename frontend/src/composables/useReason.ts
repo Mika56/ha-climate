@@ -26,7 +26,9 @@ export function useReason() {
   }
 
   function reasonText(reason: Reason, mode?: HvacMode): string {
-    const key = `reason.${reason.code.replace(/^reason\./, '')}`
+    const base = `reason.${reason.code.replace(/^reason\./, '')}`
+    // Some reasons are worded differently when they switch the room off.
+    const key = mode === 'off' && te(`${base}_off`) ? `${base}_off` : base
     const params: Record<string, string | number> = {}
     for (const [name, value] of Object.entries(reason.params)) {
       params[name] = param(name, value, mode)
