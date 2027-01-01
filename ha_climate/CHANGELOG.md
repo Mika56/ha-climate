@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Language per notification destination**: each enabled destination of the *Notifications* page can have its own
+  language, buttons included. By default it follows the *Language of notifications and history* setting, as before.
+
 ## 0.6.0
 
 - **Minimum presence**: a new optional delay per room (in *Delays and reactions*). A room set back because it is

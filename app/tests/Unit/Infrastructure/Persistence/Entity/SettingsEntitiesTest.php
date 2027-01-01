@@ -122,6 +122,10 @@ final class SettingsEntitiesTest extends TestCase
         self::assertFalse($target->isEnabled());
         self::assertNotEmpty($target->getId()->toRfc4122());
 
+        self::assertNull($target->getLocale());
+        $target->chooseLocale('fr');
+        self::assertSame('fr', $target->getLocale());
+
         $target->enable();
         self::assertTrue($target->isEnabled());
         $target->disable();

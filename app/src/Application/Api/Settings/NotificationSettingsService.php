@@ -68,7 +68,7 @@ final readonly class NotificationSettingsService
     {
         $stored = [];
         foreach ($this->targets->findAll() as $target) {
-            $stored[$target->getService()] = $target->isEnabled();
+            $stored[$target->getService()] = $target;
         }
 
         $offered = [];
@@ -88,7 +88,8 @@ final readonly class NotificationSettingsService
         foreach ([...array_keys($stored), ...array_keys($offered)] as $service) {
             $targets[$service] = [
                 'service' => $service,
-                'enabled' => $stored[$service] ?? false,
+                'enabled' => ($stored[$service] ?? null)?->isEnabled() ?? false,
+                'locale' => ($stored[$service] ?? null)?->getLocale(),
                 'name' => $offered[$service] ?? null,
                 'available' => !$discovered || isset($offered[$service]),
             ];
@@ -120,12 +121,12 @@ final readonly class NotificationSettingsService
     /**
      * What is stored, without asking the engine: what an audit entry or a backup keeps.
      *
-     * @return array{targets: list<array{service: string, enabled: bool}>, types: list<array<string, mixed>>}
+     * @return array{targets: list<array{service: string, enabled: bool, locale: string|null}>, types: list<array<string, mixed>>}
      */
     public function stored(): array
     {
         $targets = array_map(
-            static fn (NotificationTarget $target): array => ['service' => $target->getService(), 'enabled' => $target->isEnabled()],
+            static fn (NotificationTarget $target): array => ['service' => $target->getService(), 'enabled' => $target->isEnabled(), 'locale' => $target->getLocale()],
             $this->targets->findBy([], ['service' => 'ASC']),
         );
 

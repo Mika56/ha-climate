@@ -220,9 +220,9 @@ final class SettingsApiTest extends ApiTestCase
         $settings = $this->call('getNotificationSettings', 'GET', '/api/notifications')->assertStatus(200)->data();
 
         self::assertSame([
-            ['service' => 'notify.living_tv', 'enabled' => false, 'name' => 'TV', 'available' => true],
-            ['service' => 'notify.mobile_app_pixel', 'enabled' => true, 'name' => 'Pixel', 'available' => true],
-            ['service' => 'notify.old_phone', 'enabled' => false, 'name' => null, 'available' => false],
+            ['service' => 'notify.living_tv', 'enabled' => false, 'locale' => null, 'name' => 'TV', 'available' => true],
+            ['service' => 'notify.mobile_app_pixel', 'enabled' => true, 'locale' => null, 'name' => 'Pixel', 'available' => true],
+            ['service' => 'notify.old_phone', 'enabled' => false, 'locale' => null, 'name' => null, 'available' => false],
         ], $settings->at('targets')->value());
         self::assertSame(['window_open', 'setpoint_not_applicable', 'device_unresponsive', 'sensor_unavailable', 'boost_departure'], $settings->at('types')->column('type'));
         self::assertSame(['type' => 'device_unresponsive', 'enabled' => true, 'delaySeconds' => 300, 'persistentNotification' => true], $settings->at('types.2')->value());
@@ -235,21 +235,21 @@ final class SettingsApiTest extends ApiTestCase
 
         $targets = $this->call('getNotificationSettings', 'GET', '/api/notifications')->assertStatus(200)->json()['targets'];
 
-        self::assertSame([['service' => 'notify.mobile_app_pixel', 'enabled' => true, 'name' => null, 'available' => true]], $targets);
+        self::assertSame([['service' => 'notify.mobile_app_pixel', 'enabled' => true, 'locale' => null, 'name' => null, 'available' => true]], $targets);
     }
 
     public function testTheNotificationSettingsAreSavedAndReplaceTheDestinations(): void
     {
         $this->engine()->answer('GET', '/internal/discovery', ['notifyServices' => [['service' => 'notify.a', 'name' => 'A'], ['service' => 'notify.b', 'name' => 'B']]]);
         $this->service(NotificationTargetRepository::class)->save(new \App\Infrastructure\Persistence\Entity\NotificationTarget('notify.gone', true));
-        $this->service(NotificationTargetRepository::class)->save(new \App\Infrastructure\Persistence\Entity\NotificationTarget('notify.a', true));
+        $this->service(NotificationTargetRepository::class)->save(new \App\Infrastructure\Persistence\Entity\NotificationTarget('notify.a', true, 'en'));
 
         $saved = $this->call('updateNotificationSettings', 'PUT', '/api/notifications', [
-            'targets' => [['service' => 'notify.a', 'enabled' => false, 'name' => 'ignored'], ['service' => 'notify.b', 'enabled' => true]],
+            'targets' => [['service' => 'notify.a', 'enabled' => false, 'name' => 'ignored'], ['service' => 'notify.b', 'enabled' => true, 'locale' => 'fr']],
             'types' => [['type' => 'window_open', 'enabled' => false, 'delaySeconds' => 600, 'persistentNotification' => false]],
         ], self::asUser())->assertStatus(200)->data();
 
-        self::assertSame([['service' => 'notify.a', 'enabled' => false, 'name' => 'A', 'available' => true], ['service' => 'notify.b', 'enabled' => true, 'name' => 'B', 'available' => true]], $saved->at('targets')->value());
+        self::assertSame([['service' => 'notify.a', 'enabled' => false, 'locale' => null, 'name' => 'A', 'available' => true], ['service' => 'notify.b', 'enabled' => true, 'locale' => 'fr', 'name' => 'B', 'available' => true]], $saved->at('targets')->value());
         self::assertSame(['type' => 'window_open', 'enabled' => false, 'delaySeconds' => 600, 'persistentNotification' => false], $saved->at('types.0')->value());
         self::assertSame(['type' => 'sensor_unavailable', 'enabled' => true, 'delaySeconds' => 600, 'persistentNotification' => true], $saved->at('types.3')->value(), 'Types that are not listed stay as they were.');
         self::assertCount(1, $this->auditEntries('audit.configuration.notifications_updated'));
@@ -262,6 +262,10 @@ final class SettingsApiTest extends ApiTestCase
             'targets' => [['service' => 'light.kitchen', 'enabled' => true]],
             'types' => [['type' => 'window_open', 'enabled' => true]],
         ])->assertViolation('targets[0].service');
+        $this->call('updateNotificationSettings', 'PUT', '/api/notifications', [
+            'targets' => [['service' => 'notify.a', 'enabled' => true, 'locale' => 'de']],
+            'types' => [],
+        ])->assertViolation('targets[0].locale');
         $this->call('updateNotificationSettings', 'PUT', '/api/notifications', ['targets' => [], 'types' => [['type' => 'earthquake', 'enabled' => true]]])->assertViolation('types[0].type');
         $this->call('updateNotificationSettings', 'PUT', '/api/notifications', [
             'targets' => [],

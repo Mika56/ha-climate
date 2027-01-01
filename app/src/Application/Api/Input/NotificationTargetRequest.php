@@ -12,6 +12,8 @@ final readonly class NotificationTargetRequest
         #[Assert\Regex(pattern: EntityIdPattern::NOTIFY_SERVICE)]
         public string $service,
         public bool $enabled,
+        #[Assert\Choice(choices: ['en', 'fr'])]
+        public ?string $locale = null,
     ) {
     }
 }

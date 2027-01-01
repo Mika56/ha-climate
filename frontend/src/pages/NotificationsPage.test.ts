@@ -58,6 +58,21 @@ describe('NotificationsPage', () => {
     expect(wrapper.find('.toasts').text()).toContain('Notifications enregistrées.')
   })
 
+  it('chooses the language of each enabled target', async () => {
+    const { wrapper } = await mountApp('/notifications')
+    expect(wrapper.find('[data-test="locale-notify.mobile_app_ipad"]').exists()).toBe(false)
+    const select = wrapper.find('[data-test="locale-notify.mobile_app_pixel_8"]')
+    expect((select.element as HTMLSelectElement).selectedOptions[0].text).toBe('Langue par défaut')
+    await select.setValue('fr')
+    await wrapper.find('form').trigger('submit')
+    await settle()
+    const locales = Object.fromEntries(
+      mockDb.notifications.targets.map((t) => [t.service, t.locale]),
+    )
+    expect(locales['notify.mobile_app_pixel_8']).toBe('fr')
+    expect(locales['notify.telegram_maison']).toBeNull()
+  })
+
   it('maps a 422 on the delay and can be cancelled', async () => {
     const { wrapper } = await mountApp('/notifications')
     await setInput(wrapper, '[data-test="delay"] input', '5000')

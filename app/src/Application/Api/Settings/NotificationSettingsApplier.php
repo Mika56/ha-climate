@@ -28,21 +28,23 @@ final readonly class NotificationSettingsApplier
     {
         $wanted = [];
         foreach ($request->targets as $target) {
-            $wanted[$target->service] = $target->enabled;
+            $wanted[$target->service] = $target;
         }
 
         foreach ($this->targets->findAll() as $stored) {
-            if (!isset($wanted[$stored->getService()])) {
+            $target = $wanted[$stored->getService()] ?? null;
+            if (null === $target) {
                 $this->entityManager->remove($stored);
 
                 continue;
             }
 
-            $wanted[$stored->getService()] ? $stored->enable() : $stored->disable();
+            $target->enabled ? $stored->enable() : $stored->disable();
+            $stored->chooseLocale($target->locale);
             unset($wanted[$stored->getService()]);
         }
-        foreach ($wanted as $service => $enabled) {
-            $this->entityManager->persist(new NotificationTarget($service, $enabled));
+        foreach ($wanted as $target) {
+            $this->entityManager->persist(new NotificationTarget($target->service, $target->enabled, $target->locale));
         }
 
         foreach ($request->types as $type) {

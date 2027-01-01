@@ -35,9 +35,9 @@ abstract class NotificationTestCase extends EngineTestCase
         $this->homeAssistant()->followingClock($clock->now(...));
     }
 
-    protected function addTarget(string $service, bool $enabled = true): void
+    protected function addTarget(string $service, bool $enabled = true, ?string $locale = null): void
     {
-        $this->service(NotificationTargetRepository::class)->save(new NotificationTarget($service, $enabled));
+        $this->service(NotificationTargetRepository::class)->save(new NotificationTarget($service, $enabled, $locale));
     }
 
     protected function configureType(NotificationType $type, bool $enabled, ?int $delaySeconds, bool $persistent): void

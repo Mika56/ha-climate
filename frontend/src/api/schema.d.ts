@@ -815,6 +815,8 @@ export interface components {
             targets: {
                 service: string;
                 enabled: boolean;
+                /** @description Language of the notifications sent to this destination; null (or absent) = Settings.notificationLocale. */
+                locale?: null | components["schemas"]["Locale"];
                 readonly name?: string | null;
                 /** @description Still offered by Home Assistant. */
                 readonly available?: boolean;

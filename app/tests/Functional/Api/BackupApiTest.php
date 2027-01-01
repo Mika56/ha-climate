@@ -94,7 +94,7 @@ final class BackupApiTest extends ApiTestCase
             'presetTemperatures' => self::presetTemperatures([['preset' => 'party', 'heat' => 22.5, 'cool' => 23.0]], $presets),
         ]);
         $this->call('updateNotificationSettings', 'PUT', '/api/notifications', [
-            'targets' => [['service' => 'notify.mobile_app_pixel', 'enabled' => true], ['service' => 'notify.living_tv', 'enabled' => false]],
+            'targets' => [['service' => 'notify.mobile_app_pixel', 'enabled' => true, 'locale' => 'fr'], ['service' => 'notify.living_tv', 'enabled' => false]],
             'types' => [['type' => 'window_open', 'enabled' => false, 'delaySeconds' => 900, 'persistentNotification' => false]],
         ]);
     }
@@ -119,7 +119,7 @@ final class BackupApiTest extends ApiTestCase
         self::assertSame('schedule-1', $backup->at('rooms.0.coolingScheduleRef')->value());
         self::assertNull($backup->at('rooms.1.coolingScheduleRef')->value());
         self::assertArrayNotHasKey('heatingScheduleId', $backup->at('rooms.0')->map());
-        self::assertSame([['service' => 'notify.living_tv', 'enabled' => false], ['service' => 'notify.mobile_app_pixel', 'enabled' => true]], $backup->at('notifications.targets')->value());
+        self::assertSame([['service' => 'notify.living_tv', 'enabled' => false, 'locale' => null], ['service' => 'notify.mobile_app_pixel', 'enabled' => true, 'locale' => 'fr']], $backup->at('notifications.targets')->value());
         self::assertContains('party', $backup->at('presets')->column('key'));
     }
 
